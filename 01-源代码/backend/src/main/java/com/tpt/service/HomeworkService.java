@@ -1,0 +1,325 @@
+package com.tpt.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.tpt.common.BusinessException;
+import com.tpt.common.UserContext;
+import com.tpt.entity.Clazz;
+import com.tpt.entity.ClassStudent;
+import com.tpt.entity.Course;
+import com.tpt.entity.Homework;
+import com.tpt.entity.HomeworkSubmission;
+import com.tpt.entity.KnowledgePoint;
+import com.tpt.entity.PointLink;
+import com.tpt.entity.User;
+import com.tpt.mapper.ClazzMapper;
+import com.tpt.mapper.ClassStudentMapper;
+import com.tpt.mapper.CourseMapper;
+import com.tpt.mapper.HomeworkMapper;
+import com.tpt.mapper.HomeworkSubmissionMapper;
+import com.tpt.mapper.KnowledgePointMapper;
+import com.tpt.mapper.PointLinkMapper;
+import com.tpt.mapper.UserMapper;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * 作业管理服务
+ */
+@Service
+@RequiredArgsConstructor
+public class HomeworkService {
+
+    private final HomeworkMapper homeworkMapper;
+    private final HomeworkSubmissionMapper submissionMapper;
+    private final ClassStudentMapper classStudentMapper;
+    private final ClazzMapper clazzMapper;
+    private final CourseMapper courseMapper;
+    private final UserMapper userMapper;
+    private final PointLinkMapper pointLinkMapper;
+    private final KnowledgePointMapper pointMapper;
+    private final ClassService classService;
+
+    /** 计算作业状态: NOT_STARTED / IN_PROGRESS / ENDED */
+    public static String statusOf(Homework h, LocalDateTime now) {
+        if (h.getStartTime() != null && now.isBefore(h.getStartTime())) {
+            return "NOT_STARTED";
+        }
+        if (h.getDeadline() != null && now.isAfter(h.getDeadline())) {
+            return "ENDED";
+        }
+        return "IN_PROGRESS";
+    }
+
+    public Map<String, Object> page(Long courseId, Long classId, String status, long page, long size) {
+        LoginInfo li = login();
+        LambdaQueryWrapper<Homework> qw = new LambdaQueryWrapper<>();
+        if (courseId != null) {
+            qw.eq(Homework::getCourseId, courseId);
+        }
+        if (classId != null) {
+            qw.eq(Homework::getClassId, classId);
+        }
+        if ("STUDENT".equals(li.role)) {
+            List<Long> myClassIds = classService.classIdsOfStudent(li.id);
+            if (myClassIds.isEmpty()) {
+                Map<String, Object> empty = new HashMap<>();
+                empty.put("total", 0L);
+                empty.put("list", new ArrayList<>());
+                return empty;
+            }
+            qw.in(Homework::getClassId, myClassIds);
+        }
+        qw.orderByDesc(Homework::getCreatedAt);
+        Page<Homework> p = homeworkMapper.selectPage(new Page<>(page, size), qw);
+        LocalDateTime now = LocalDateTime.now();
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Homework h : p.getRecords()) {
+            String st = statusOf(h, now);
+            if (StringUtils.isNotBlank(status) && !st.equals(status)) {
+                continue;
+            }
+            list.add(toListItem(h, st, li));
+        }
+        Map<String, Object> res = new HashMap<>();
+        res.put("total", p.getTotal());
+        res.put("list", list);
+        return res;
+    }
+
+    public Map<String, Object> detail(Long id) {
+        Homework h = homeworkMapper.selectById(id);
+        if (h == null) {
+            throw new BusinessException(404, "作业不存在");
+        }
+        LoginInfo li = login();
+        Map<String, Object> res = new HashMap<>();
+        res.put("id", h.getId());
+        res.put("title", h.getTitle());
+        res.put("content", h.getContent());
+        res.put("courseId", h.getCourseId());
+        res.put("classId", h.getClassId());
+        res.put("startTime", h.getStartTime());
+        res.put("deadline", h.getDeadline());
+        res.put("status", statusOf(h, LocalDateTime.now()));
+        Course course = courseMapper.selectById(h.getCourseId());
+        Clazz clazz = clazzMapper.selectById(h.getClassId());
+        res.put("courseName", course == null ? "" : course.getName());
+        res.put("className", clazz == null ? "" : clazz.getName());
+        // 知识点
+        List<Long> kpIds = pointLinkMapper.selectList(new LambdaQueryWrapper<PointLink>()
+                        .eq(PointLink::getSourceType, "homework").eq(PointLink::getSourceId, id))
+                .stream().map(PointLink::getKpId).collect(Collectors.toList());
+        List<Map<String, Object>> kps = new ArrayList<>();
+        if (!kpIds.isEmpty()) {
+            for (KnowledgePoint kp : pointMapper.selectBatchIds(kpIds)) {
+                Map<String, Object> km = new HashMap<>();
+                km.put("id", kp.getId());
+                km.put("name", kp.getName());
+                kps.add(km);
+            }
+        }
+        res.put("knowledgePoints", kps);
+        // 提交情况
+        if ("STUDENT".equals(li.role)) {
+            HomeworkSubmission my = submissionMapper.selectOne(new LambdaQueryWrapper<HomeworkSubmission>()
+                    .eq(HomeworkSubmission::getHomeworkId, id)
+                    .eq(HomeworkSubmission::getStudentId, li.id));
+            res.put("mySubmission", my);
+        } else {
+            List<Long> studentIds = classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
+                            .eq(ClassStudent::getClassId, h.getClassId()))
+                    .stream().map(ClassStudent::getStudentId).collect(Collectors.toList());
+            List<HomeworkSubmission> subs = submissionMapper.selectList(new LambdaQueryWrapper<HomeworkSubmission>()
+                    .eq(HomeworkSubmission::getHomeworkId, id));
+            Map<Long, User> students = new HashMap<>();
+            if (!studentIds.isEmpty()) {
+                students = userMapper.selectBatchIds(studentIds).stream()
+                        .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+            }
+            List<Map<String, Object>> submissions = new ArrayList<>();
+            for (HomeworkSubmission s : subs) {
+                Map<String, Object> sm = new HashMap<>();
+                sm.put("id", s.getId());
+                sm.put("studentId", s.getStudentId());
+                User u = students.get(s.getStudentId());
+                sm.put("studentName", u == null ? "未知" : u.getRealName());
+                sm.put("studentNo", u == null ? "" : u.getStudentNo());
+                sm.put("content", s.getContent());
+                sm.put("score", s.getScore());
+                sm.put("comment", s.getComment());
+                sm.put("submitTime", s.getSubmitTime());
+                sm.put("gradeTime", s.getGradeTime());
+                sm.put("late", h.getDeadline() != null && s.getSubmitTime() != null
+                        && s.getSubmitTime().isAfter(h.getDeadline()));
+                submissions.add(sm);
+            }
+            res.put("submissions", submissions);
+            res.put("studentCount", studentIds.size());
+            res.put("submittedCount", subs.size());
+        }
+        return res;
+    }
+
+    @Transactional
+    public Long save(Long id, Map<String, Object> body) {
+        Homework h = id == null ? new Homework() : homeworkMapper.selectById(id);
+        if (h == null) {
+            throw new BusinessException(404, "作业不存在");
+        }
+        h.setTitle(str(body.get("title")));
+        h.setContent(str(body.get("content")));
+        h.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
+        h.setClassId(Long.valueOf(String.valueOf(body.get("classId"))));
+        h.setStartTime(body.get("startTime") == null ? null
+                : LocalDateTime.parse(String.valueOf(body.get("startTime")).replace(" ", "T")));
+        h.setDeadline(body.get("deadline") == null ? null
+                : LocalDateTime.parse(String.valueOf(body.get("deadline")).replace(" ", "T")));
+        if (StringUtils.isBlank(h.getTitle())) {
+            throw new BusinessException(400, "作业标题不能为空");
+        }
+        if (h.getDeadline() == null) {
+            throw new BusinessException(400, "请设置作业截止时间");
+        }
+        if (h.getId() == null) {
+            h.setCreatedBy(UserContext.userId());
+            homeworkMapper.insert(h);
+        } else {
+            homeworkMapper.updateById(h);
+        }
+        syncLinks(h.getId(), h.getCourseId(), body.get("kpIds"));
+        return h.getId();
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        submissionMapper.delete(new LambdaQueryWrapper<HomeworkSubmission>()
+                .eq(HomeworkSubmission::getHomeworkId, id));
+        pointLinkMapper.delete(new LambdaQueryWrapper<PointLink>()
+                .eq(PointLink::getSourceType, "homework").eq(PointLink::getSourceId, id));
+        homeworkMapper.deleteById(id);
+    }
+
+    /** 学生提交作业 */
+    public void submit(Long homeworkId, String content) {
+        Homework h = homeworkMapper.selectById(homeworkId);
+        if (h == null) {
+            throw new BusinessException(404, "作业不存在");
+        }
+        Long studentId = UserContext.userId();
+        List<Long> myClassIds = classService.classIdsOfStudent(studentId);
+        if (!myClassIds.contains(h.getClassId())) {
+            throw new BusinessException(403, "你不是该作业所在班级的学生");
+        }
+        if (h.getDeadline() != null && LocalDateTime.now().isAfter(h.getDeadline())) {
+            throw new BusinessException(400, "作业已截止，无法提交");
+        }
+        if (StringUtils.isBlank(content)) {
+            throw new BusinessException(400, "提交内容不能为空");
+        }
+        HomeworkSubmission s = submissionMapper.selectOne(new LambdaQueryWrapper<HomeworkSubmission>()
+                .eq(HomeworkSubmission::getHomeworkId, homeworkId)
+                .eq(HomeworkSubmission::getStudentId, studentId));
+        if (s == null) {
+            s = new HomeworkSubmission();
+            s.setHomeworkId(homeworkId);
+            s.setStudentId(studentId);
+            s.setContent(content);
+            s.setSubmitTime(LocalDateTime.now());
+            submissionMapper.insert(s);
+        } else {
+            s.setContent(content);
+            s.setSubmitTime(LocalDateTime.now());
+            submissionMapper.updateById(s);
+        }
+    }
+
+    /** 教师批改作业 */
+    public void grade(Long submissionId, BigDecimal score, String comment) {
+        HomeworkSubmission s = submissionMapper.selectById(submissionId);
+        if (s == null) {
+            throw new BusinessException(404, "提交记录不存在");
+        }
+        if (score != null && (score.compareTo(BigDecimal.ZERO) < 0 || score.compareTo(BigDecimal.valueOf(100)) > 0)) {
+            throw new BusinessException(400, "分数应在0-100之间");
+        }
+        s.setScore(score);
+        s.setComment(comment);
+        s.setGradeTime(LocalDateTime.now());
+        submissionMapper.updateById(s);
+    }
+
+    private void syncLinks(Long sourceId, Long courseId, Object kpIdsObj) {
+        pointLinkMapper.delete(new LambdaQueryWrapper<PointLink>()
+                .eq(PointLink::getSourceType, "homework").eq(PointLink::getSourceId, sourceId));
+        if (kpIdsObj instanceof List) {
+            List<?> kpIds = (List<?>) kpIdsObj;
+            for (Object kp : kpIds) {
+                PointLink pl = new PointLink();
+                pl.setCourseId(courseId);
+                pl.setKpId(Long.valueOf(String.valueOf(kp)));
+                pl.setSourceType("homework");
+                pl.setSourceId(sourceId);
+                pointLinkMapper.insert(pl);
+            }
+        }
+    }
+
+    private Map<String, Object> toListItem(Homework h, String status, LoginInfo li) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", h.getId());
+        m.put("title", h.getTitle());
+        m.put("courseId", h.getCourseId());
+        m.put("classId", h.getClassId());
+        m.put("startTime", h.getStartTime());
+        m.put("deadline", h.getDeadline());
+        m.put("status", status);
+        m.put("createdAt", h.getCreatedAt());
+        Course course = courseMapper.selectById(h.getCourseId());
+        Clazz clazz = clazzMapper.selectById(h.getClassId());
+        m.put("courseName", course == null ? "" : course.getName());
+        m.put("className", clazz == null ? "" : clazz.getName());
+        Long total = classStudentMapper.selectCount(new LambdaQueryWrapper<ClassStudent>()
+                .eq(ClassStudent::getClassId, h.getClassId()));
+        Long submitted = submissionMapper.selectCount(new LambdaQueryWrapper<HomeworkSubmission>()
+                .eq(HomeworkSubmission::getHomeworkId, h.getId()));
+        m.put("totalCount", total);
+        m.put("submittedCount", submitted);
+        if ("STUDENT".equals(li.role)) {
+            HomeworkSubmission my = submissionMapper.selectOne(new LambdaQueryWrapper<HomeworkSubmission>()
+                    .eq(HomeworkSubmission::getHomeworkId, h.getId())
+                    .eq(HomeworkSubmission::getStudentId, li.id));
+            m.put("mySubmitted", my != null);
+            m.put("myScore", my == null ? null : my.getScore());
+            m.put("myComment", my == null ? null : my.getComment());
+        }
+        return m;
+    }
+
+    private LoginInfo login() {
+        LoginInfo li = new LoginInfo();
+        li.id = UserContext.userId();
+        li.role = UserContext.get().getRole();
+        return li;
+    }
+
+    private String str(Object o) {
+        return o == null ? null : String.valueOf(o);
+    }
+
+    private static class LoginInfo {
+        Long id;
+        String role;
+    }
+}

@@ -1,0 +1,15 @@
+# 依赖与构建产物
+node_modules/
+frontend/dist/
+backend/target/
+backend/judge-work/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 系统文件
+Thumbs.db
+desktop.ini

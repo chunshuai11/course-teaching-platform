@@ -1,0 +1,198 @@
+<template>
+  <div v-if="data.id">
+    <div class="page-card">
+      <div class="head">
+        <div>
+          <h2>{{ data.title }}
+            <el-tag :type="statusType(data.status)" style="vertical-align: middle">{{ statusName(data.status) }}</el-tag>
+          </h2>
+          <p class="sub">
+            {{ data.courseName }} ｜ {{ data.className }} ｜ 截止时间：{{ data.deadline || '-' }}
+          </p>
+        </div>
+        <div v-if="isStudent && myCanSubmit">
+          <el-button type="primary" size="small" @click="$router.push('/ai/chat?analyze=' + data.id)">AI解析本作业</el-button>
+        </div>
+      </div>
+      <div v-if="data.knowledgePoints && data.knowledgePoints.length" style="margin-top: 10px">
+        <span style="color: #909399; margin-right: 8px">涉及知识点：</span>
+        <el-tag v-for="kp in data.knowledgePoints" :key="kp.id" type="info" style="margin-right: 6px">{{ kp.name }}</el-tag>
+      </div>
+    </div>
+
+    <div class="page-card">
+      <h3>作业要求</h3>
+      <div class="rich-html" style="margin-top: 10px" v-html="data.content || '暂无内容'" />
+    </div>
+
+    <!-- 学生：我的提交 -->
+    <div v-if="isStudent" class="page-card">
+      <h3>我的提交</h3>
+      <template v-if="data.mySubmission">
+        <el-descriptions :column="2" style="margin: 12px 0">
+          <el-descriptions-item label="提交时间">{{ data.mySubmission.submitTime }}</el-descriptions-item>
+          <el-descriptions-item label="得分">
+            <el-tag v-if="data.mySubmission.score != null" type="success" size="large">{{ data.mySubmission.score }}</el-tag>
+            <el-tag v-else type="warning">待批改</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="教师评语" :span="2">{{ data.mySubmission.comment || '暂无评语' }}</el-descriptions-item>
+        </el-descriptions>
+        <h4>已提交内容</h4>
+        <div class="rich-html" style="margin-top: 8px" v-html="data.mySubmission.content" />
+      </template>
+      <template v-else>
+        <el-alert v-if="data.status === 'ENDED'" type="warning" :closable="false" title="作业已截止，你未提交该作业" />
+        <el-alert v-else-if="data.status === 'NOT_STARTED'" type="info" :closable="false" title="作业尚未开始" />
+        <template v-else>
+          <RichEditor v-model="submitContent" style="margin: 12px 0" />
+          <el-button type="primary" :loading="submitting" @click="submit">提交作业</el-button>
+        </template>
+      </template>
+    </div>
+
+    <!-- 教师：批改列表 -->
+    <div v-else class="page-card">
+      <h3>提交情况（{{ data.submittedCount }}/{{ data.studentCount }}）</h3>
+      <el-table :data="data.submissions || []" stripe style="margin-top: 12px">
+        <el-table-column prop="studentNo" label="学号" width="120" />
+        <el-table-column prop="studentName" label="姓名" width="100" />
+        <el-table-column label="提交内容" min-width="200">
+          <template #default="{ row }">
+            <span v-html="stripHtml(row.content).slice(0, 80)"></span>
+          </template>
+        </el-table-column>
+        <el-table-column label="提交时间" width="170">
+          <template #default="{ row }">
+            <span>{{ row.submitTime }}</span>
+            <el-tag v-if="row.late" type="danger" size="small" style="margin-left: 4px">迟交</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="得分" width="90">
+          <template #default="{ row }">
+            <el-tag v-if="row.score != null" type="success">{{ row.score }}</el-tag>
+            <el-tag v-else type="warning">待批改</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="100" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" type="primary" @click="openGrade(row)">批改</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-if="!(data.submissions || []).length" description="暂无学生提交" />
+    </div>
+
+    <!-- 批改对话框 -->
+    <el-dialog v-model="gradeVisible" title="批改作业" width="640px">
+      <el-descriptions :column="2" size="small">
+        <el-descriptions-item label="学生">{{ grading.studentName }}（{{ grading.studentNo }}）</el-descriptions-item>
+        <el-descriptions-item label="提交时间">{{ grading.submitTime }}</el-descriptions-item>
+      </el-descriptions>
+      <h4 style="margin: 12px 0 8px">提交内容</h4>
+      <div class="rich-html grade-content" v-html="grading.content" />
+      <el-form label-width="80px" style="margin-top: 16px">
+        <el-form-item label="得分">
+          <el-input-number v-model="grading.score" :min="0" :max="100" :precision="1" />
+        </el-form-item>
+        <el-form-item label="评语">
+          <el-input v-model="grading.comment" type="textarea" :rows="3" placeholder="填写评语" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="gradeVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveGrade">提交批改</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import request from '../../api/request'
+import RichEditor from '../../components/RichEditor.vue'
+import { useUserStore } from '../../store/user'
+
+const route = useRoute()
+const store = useUserStore()
+const isStudent = computed(() => store.role === 'STUDENT')
+const data = ref({})
+const submitContent = ref('')
+const submitting = ref(false)
+const gradeVisible = ref(false)
+const grading = reactive({ id: null, studentName: '', studentNo: '', submitTime: '', content: '', score: null, comment: '' })
+
+const statusName = s => ({ NOT_STARTED: '未开始', IN_PROGRESS: '进行中', ENDED: '已截止' }[s] || s)
+const statusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDED: 'warning' }[s] || 'info')
+const myCanSubmit = computed(() => isStudent.value && !data.value.mySubmission && data.value.status === 'IN_PROGRESS')
+
+function stripHtml(s) {
+  return (s || '').replace(/<[^>]+>/g, '')
+}
+
+async function load() {
+  data.value = await request.get(`/homework/${route.params.id}`)
+}
+
+async function submit() {
+  if (!submitContent.value || !stripHtml(submitContent.value).trim()) {
+    ElMessage.warning('请填写提交内容')
+    return
+  }
+  submitting.value = true
+  try {
+    await request.post('/homework/submit', { homeworkId: Number(route.params.id), content: submitContent.value })
+    ElMessage.success('提交成功')
+    load()
+  } finally {
+    submitting.value = false
+  }
+}
+
+function openGrade(row) {
+  Object.assign(grading, {
+    id: row.id,
+    studentName: row.studentName,
+    studentNo: row.studentNo,
+    submitTime: row.submitTime,
+    content: row.content,
+    score: row.score,
+    comment: row.comment || ''
+  })
+  gradeVisible.value = true
+}
+
+async function saveGrade() {
+  if (grading.score == null) {
+    ElMessage.warning('请填写得分')
+    return
+  }
+  await request.post('/homework/grade', { submissionId: grading.id, score: grading.score, comment: grading.comment })
+  ElMessage.success('批改完成')
+  gradeVisible.value = false
+  load()
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sub {
+  color: #909399;
+  margin-top: 8px;
+}
+.grade-content {
+  max-height: 200px;
+  overflow: auto;
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  padding: 10px;
+}
+</style>
