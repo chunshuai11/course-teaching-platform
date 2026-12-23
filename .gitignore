@@ -1,8 +1,8 @@
 # 依赖与构建产物
 node_modules/
-frontend/dist/
-backend/target/
-backend/judge-work/
+**/dist/
+**/target/
+**/judge-work/
 *.log
 
 # IDE
