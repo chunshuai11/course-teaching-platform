@@ -12,7 +12,7 @@
       <p class="sub" v-if="exam.classNames.length">关联班级：<el-tag v-for="n in exam.classNames" :key="n" size="small" style="margin-right: 4px">{{ n }}</el-tag></p>
     </div>
 
-    <div class="page-card">
+    <div v-if="canManage" class="page-card">
       <el-tabs v-model="tab">
         <el-tab-pane v-if="canManage" label="考试设置" name="setting">
           <el-form :model="form" label-width="100px" style="max-width: 640px">
@@ -133,6 +133,23 @@
           <el-empty v-else description="暂无数据" />
         </el-tab-pane>
       </el-tabs>
+    </div>
+
+    <div v-if="!canManage" class="page-card">
+      <el-alert v-if="exam.status === 'NOT_STARTED'" type="info" :closable="false"
+                :title="`考试将于 ${exam.startTime} 开始，请做好准备`" />
+      <el-alert v-else-if="exam.status === 'ENDED' && !exam.myRecord" type="warning" :closable="false"
+                title="考试已结束，你未参加本场考试" />
+      <el-alert v-else-if="exam.myRecord" type="success" :closable="false" title="你已参加本场考试">
+        <el-button v-if="exam.myRecord.finalScore != null" size="small" type="primary" style="margin-left: 12px"
+                   @click="$router.push('/exam/result/' + exam.myRecord.id)">查看成绩</el-button>
+        <el-button v-else-if="exam.status === 'ENDED'" size="small" type="primary" style="margin-left: 12px"
+                   @click="$router.push('/exam/result/' + exam.myRecord.id)">查看答卷</el-button>
+      </el-alert>
+      <div style="margin-top: 16px">
+        <p style="color: #909399">本场考试共 {{ exam.questions.length }} 道题，满分 {{ exam.totalScore }} 分，时长 {{ exam.duration }} 分钟。</p>
+        <p style="color: #909399; margin-top: 6px">开考后请从「我的考试」列表点击"开始考试"进入答题，交卷后客观题即时出分。</p>
+      </div>
     </div>
 
     <!-- 批改对话框 -->
