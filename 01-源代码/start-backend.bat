@@ -1,9 +1,29 @@
 @echo off
-chcp 65001 >nul
-title è¯¾ç¨‹æ™ºæ…§æ•™å­¦å¹³å° - åç«¯æœåŠ¡ (ç«¯å£8080)
+chcp 936 >nul
+title ¿Î³ÌÖÇ»Û½ÌÑ§Æ½Ì¨ - ºó¶Ë·şÎñ (¶Ë¿Ú8080)
 cd /d "%~dp0backend"
-echo æ­£åœ¨å¯åŠ¨åç«¯æœåŠ¡...
-echo è¯·ç¡®ä¿ MySQL æœåŠ¡å·²å¯åŠ¨(é»˜è®¤ root/12345678)
-set JAVA_HOME=C:\Program Files\Java\jdk1.8.0_121
-mvn spring-boot:run
+
+rem ×Ô¶¯Ì½²â JDK
+if not defined JAVA_HOME set "JAVA_HOME=C:\Program Files\Java\jdk1.8.0_121"
+if not exist "%JAVA_HOME%\bin\java.exe" (
+    echo [´íÎó] Î´ÕÒµ½ JDK¡£Çë°²×° JDK 8 ºó£¬±à¼­±¾½Å±¾ĞŞ¸Ä JAVA_HOME Â·¾¶¡£
+    pause
+    exit /b 1
+)
+set "PATH=%JAVA_HOME%\bin;%PATH%"
+
+rem ¼ì²é¶Ë¿ÚÊÇ·ñÒÑ±»Õ¼ÓÃ£¬ËµÃ÷ºó¶ËÒÑÔÚÔËĞĞ
+netstat -ano | findstr ":8080 " | findstr "LISTENING" >nul
+if %errorlevel%==0 (
+    echo [ÌáÊ¾] ¶Ë¿Ú 8080 ÒÑ±»Õ¼ÓÃ£¬ºó¶Ë¿ÉÄÜÒÑÔÚÔËĞĞ¡£
+    echo        ÇëÖ±½Ó·ÃÎÊ http://localhost:8080
+    pause
+    exit /b 0
+)
+
+echo ÕıÔÚÆô¶¯ºó¶Ë·şÎñ£¬Ê×´ÎÔËĞĞĞèÁªÍøÏÂÔØÒÀÀµ£¬ÇëÄÍĞÄµÈ´ı...
+echo ÌáÊ¾£ºÇëÈ·±£ MySQL ·şÎñÒÑÆô¶¯£¬ÕËºÅÃÜÂë¼û backend\src\main\resources\application.yml
+call mvn spring-boot:run
+echo.
+echo ºó¶ËÒÑÍ£Ö¹¡£°´ÈÎÒâ¼ü¹Ø±Õ´°¿Ú...
 pause

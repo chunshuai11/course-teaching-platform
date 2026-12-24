@@ -1,8 +1,32 @@
 @echo off
-chcp 65001 >nul
-title è¯¾ç¨‹æ™ºæ…§æ•™å­¦å¹³å° - å‰ç«¯å¼€å‘æœåŠ¡ (ç«¯å£5173)
+chcp 936 >nul
+title ¿Î³ÌÖÇ»Û½ÌÑ§Æ½Ì¨ - Ç°¶Ë·şÎñ (¶Ë¿Ú5173)
 cd /d "%~dp0frontend"
-echo æ­£åœ¨å¯åŠ¨å‰ç«¯å¼€å‘æœåŠ¡...
-echo è¯·å…ˆå¯åŠ¨åç«¯æœåŠ¡(start-backend.bat)
-npm run dev
+
+where node >nul 2>nul
+if %errorlevel% neq 0 (
+    echo [´íÎó] Î´ÕÒµ½ Node.js£¬ÇëÏÈ°²×° Node 16 ¼°ÒÔÉÏ°æ±¾¡£
+    pause
+    exit /b 1
+)
+
+rem ¼ì²é¶Ë¿ÚÊÇ·ñÒÑ±»Õ¼ÓÃ£¬ËµÃ÷Ç°¶ËÒÑÔÚÔËĞĞ
+netstat -ano | findstr ":5173 " | findstr "LISTENING" >nul
+if %errorlevel%==0 (
+    echo [ÌáÊ¾] ¶Ë¿Ú 5173 ÒÑ±»Õ¼ÓÃ£¬Ç°¶Ë¿ÉÄÜÒÑÔÚÔËĞĞ¡£
+    echo        ÇëÖ±½Ó·ÃÎÊ http://localhost:5173
+    pause
+    exit /b 0
+)
+
+if not exist node_modules (
+    echo Ê×´ÎÔËĞĞ£¬ÕıÔÚ°²×°Ç°¶ËÒÀÀµ£¬Ô¼Ğè1-2·ÖÖÓ...
+    call npm install --no-audit --no-fund
+)
+
+echo ÕıÔÚÆô¶¯Ç°¶Ë·şÎñ...
+echo ÇëÏÈÆô¶¯ºó¶Ë start-backend.bat£¬ÔÙ·ÃÎÊ http://localhost:5173
+call npm run dev
+echo.
+echo Ç°¶ËÒÑÍ£Ö¹¡£°´ÈÎÒâ¼ü¹Ø±Õ´°¿Ú...
 pause
