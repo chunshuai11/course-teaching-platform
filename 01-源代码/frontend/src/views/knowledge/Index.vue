@@ -81,7 +81,9 @@
     </el-dialog>
 
     <!-- 知识点资源对话框 -->
-    <el-dialog v-model="linkDialog" :title="`知识点：${linkData.point?.name || ''}`" width="600px">
+    <el-dialog v-model="linkDialog" :title="`知识点详情：${linkData.point?.name || ''}`" width="600px">
+      <el-alert v-if="linkData.point?.description" type="info" :closable="false" style="margin-bottom: 12px"
+                :title="linkData.point.description" />
       <el-tabs>
         <el-tab-pane :label="`相关题目(${linkData.questions?.length || 0})`">
           <el-table :data="linkData.questions || []" size="small">

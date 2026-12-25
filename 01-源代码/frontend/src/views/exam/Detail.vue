@@ -13,7 +13,7 @@
     </div>
 
     <div v-if="canManage" class="page-card">
-      <el-tabs v-model="tab">
+      <el-tabs v-model="tab" @tab-change="onTabChange">
         <el-tab-pane v-if="canManage" label="考试设置" name="setting">
           <el-form :model="form" label-width="100px" style="max-width: 640px">
             <el-form-item label="考试名称" required><el-input v-model="form.title" /></el-form-item>
@@ -64,20 +64,24 @@
               添加到本场考试({{ bankSelection.length }})</el-button>
           </div>
           <el-divider content-position="left">本场考试题目</el-divider>
+          <div class="toolbar">
+            <span style="color: #909399; font-size: 13px">可在"分值"列直接修改每题分值，改完后点击右侧按钮保存</span>
+            <div style="flex: 1" />
+            <el-button type="primary" @click="saveAllScores">保存分值调整</el-button>
+          </div>
           <el-table :data="exam.questions" stripe>
             <el-table-column type="index" label="#" width="50" />
-            <el-table-column label="题干" min-width="260">
+            <el-table-column label="题干" min-width="300">
               <template #default="{ row }"><span v-html="stripHtml(row.stem).slice(0, 60)"></span></template>
             </el-table-column>
             <el-table-column prop="typeName" label="题型" width="90" />
-            <el-table-column label="分值" width="140">
+            <el-table-column label="分值" width="150">
               <template #default="{ row }">
                 <el-input-number v-model="row.score" :min="1" :max="100" :precision="1" size="small" />
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="120">
+            <el-table-column label="操作" width="80">
               <template #default="{ row }">
-                <el-button size="small" @click="updateScore(row)">保存分值</el-button>
                 <el-button size="small" type="danger" @click="removeQuestion(row)">移除</el-button>
               </template>
             </el-table-column>
@@ -174,7 +178,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
@@ -249,6 +253,16 @@ async function saveSetting() {
   load()
 }
 
+function onTabChange(name) {
+  if (name === 'questions') {
+    loadBank()
+  } else if (name === 'records') {
+    loadRecords()
+  } else if (name === 'analysis') {
+    loadAnalysis()
+  }
+}
+
 async function loadBank() {
   bankLoading.value = true
   try {
@@ -278,7 +292,7 @@ async function removeQuestion(row) {
   load()
 }
 
-async function updateScore(row) {
+async function saveAllScores() {
   await request.put(`/exam/${exam.value.id}`, { ...form, questions: exam.value.questions })
   ElMessage.success('分值已更新')
 }
@@ -294,6 +308,7 @@ async function loadRecords() {
 
 async function loadAnalysis() {
   analysis.value = await request.get(`/exam/${exam.value.id}/analysis`)
+  await nextTick()
   if (chart) chart.dispose()
   chart = echarts.init(chartRef.value)
   chart.setOption({

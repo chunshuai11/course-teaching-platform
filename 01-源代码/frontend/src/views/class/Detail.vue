@@ -8,6 +8,7 @@
             ｜ 成立时间：{{ (data.createdAt || '').slice(0, 10) }}</p>
         </div>
         <div v-if="canManage">
+          <el-button @click="openEdit">编辑班级</el-button>
           <el-button type="primary" @click="importVisible = true">批量导入学生</el-button>
           <el-button @click="addVisible = true">手动添加学生</el-button>
           <el-button type="danger" plain @click="remove">删除班级</el-button>
@@ -47,6 +48,28 @@
         </div>
       </el-col>
     </el-row>
+
+    <!-- 编辑班级 -->
+    <el-dialog v-model="editVisible" title="编辑班级" width="460px">
+      <el-form :model="editForm" label-width="90px">
+        <el-form-item label="年级" required>
+          <el-select v-model="editForm.grade" placeholder="选择年级" style="width: 100%">
+            <el-option v-for="g in gradeOptions" :key="g" :label="g" :value="g" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="专业"><el-input v-model="editForm.major" /></el-form-item>
+        <el-form-item label="班级名称" required><el-input v-model="editForm.name" /></el-form-item>
+        <el-form-item label="班主任">
+          <el-select v-model="editForm.headTeacherId" placeholder="选择教师" style="width: 100%">
+            <el-option v-for="t in teachers" :key="t.id" :label="t.realName" :value="t.id" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveEdit">保存</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 手动添加 -->
     <el-dialog v-model="addVisible" title="手动添加学生" width="420px">
@@ -91,9 +114,39 @@ const importVisible = ref(false)
 const importing = ref(false)
 const studentNo = ref('')
 const importText = ref('')
+const editVisible = ref(false)
+const teachers = ref([])
+const editForm = reactive({ grade: '', major: '', name: '', headTeacherId: null })
+
+const nowYear = new Date().getFullYear()
+const gradeOptions = []
+for (let i = 0; i < 5; i++) {
+  gradeOptions.push(`${nowYear - i}级`)
+}
 
 async function load() {
   data.value = await request.get(`/class/${route.params.id}`)
+}
+
+function openEdit() {
+  Object.assign(editForm, {
+    grade: data.value.grade || '',
+    major: data.value.major || '',
+    name: data.value.name,
+    headTeacherId: data.value.headTeacherId
+  })
+  editVisible.value = true
+}
+
+async function saveEdit() {
+  if (!editForm.name || !editForm.grade) {
+    ElMessage.warning('请填写年级和班级名称')
+    return
+  }
+  await request.put(`/class/${route.params.id}`, editForm)
+  ElMessage.success('保存成功')
+  editVisible.value = false
+  load()
 }
 
 async function addStudent() {
@@ -143,7 +196,10 @@ async function remove() {
   router.push('/class/list')
 }
 
-onMounted(load)
+onMounted(async () => {
+  load()
+  teachers.value = await request.get('/user/teachers')
+})
 </script>
 
 <style scoped>

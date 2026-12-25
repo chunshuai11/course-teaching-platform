@@ -241,6 +241,10 @@ public class HomeworkService {
         } else {
             s.setContent(content);
             s.setSubmitTime(LocalDateTime.now());
+            // 重新提交后清除旧成绩与评语，等待教师重新批改
+            s.setScore(null);
+            s.setComment(null);
+            s.setGradeTime(null);
             submissionMapper.updateById(s);
         }
     }

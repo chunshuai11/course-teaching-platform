@@ -5,6 +5,7 @@ import com.tpt.common.UserContext;
 import com.tpt.entity.AiSession;
 import com.tpt.entity.ClassStudent;
 import com.tpt.entity.Course;
+import com.tpt.entity.CourseClass;
 import com.tpt.entity.Exam;
 import com.tpt.entity.ExamRecord;
 import com.tpt.entity.Experiment;
@@ -16,6 +17,7 @@ import com.tpt.entity.User;
 import com.tpt.mapper.AiSessionMapper;
 import com.tpt.mapper.ClazzMapper;
 import com.tpt.mapper.ClassStudentMapper;
+import com.tpt.mapper.CourseClassMapper;
 import com.tpt.mapper.CourseMapper;
 import com.tpt.mapper.ExamMapper;
 import com.tpt.mapper.ExamRecordMapper;
@@ -56,6 +58,7 @@ public class StatsService {
     private final ExperimentSubmissionMapper experimentSubmissionMapper;
     private final AiSessionMapper aiSessionMapper;
     private final ClassService classService;
+    private final CourseClassMapper courseClassMapper;
 
     /** 管理员首页 */
     public Map<String, Object> adminDashboard() {
@@ -163,16 +166,15 @@ public class StatsService {
         Long studentId = UserContext.userId();
         Map<String, Object> res = new HashMap<>();
         List<Long> myClassIds = classService.classIdsOfStudent(studentId);
-        List<Long> courseIds = new ArrayList<>();
         List<Homework> myHomeworks = new ArrayList<>();
+        long myCourseCount = 0;
         if (!myClassIds.isEmpty()) {
             myHomeworks = homeworkMapper.selectList(new LambdaQueryWrapper<Homework>()
                     .in(Homework::getClassId, myClassIds));
-            courseIds = courseMapper.selectList(new LambdaQueryWrapper<Course>()
-                            .in(Course::getId, new ArrayList<>()))
-                    .stream().map(Course::getId).collect(Collectors.toList());
+            myCourseCount = courseClassMapper.selectCount(new LambdaQueryWrapper<CourseClass>()
+                    .in(CourseClass::getClassId, myClassIds));
         }
-        res.put("courseCount", myClassIds.isEmpty() ? 0 : classService.simpleList().size());
+        res.put("courseCount", myCourseCount);
         res.put("homeworkTotal", myHomeworks.size());
         long pending = 0;
         long done = 0;

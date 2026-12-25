@@ -146,7 +146,7 @@ public class AiService {
         return res;
     }
 
-    /** 根据作业自动生成AI解析并创建会话 */
+    /** 根据作业自动生成AI解析并创建会话(重复解析复用已有会话) */
     @Transactional
     public Map<String, Object> analyzeHomework(Long homeworkId) {
         Homework h = homeworkMapper.selectById(homeworkId);
@@ -154,18 +154,38 @@ public class AiService {
             throw new BusinessException(404, "作业不存在");
         }
         Long studentId = UserContext.userId();
-        AiSession session = new AiSession();
-        session.setStudentId(studentId);
-        session.setTitle("AI解析：" + h.getTitle());
-        session.setCourseId(h.getCourseId());
-        session.setHomeworkId(homeworkId);
-        sessionMapper.insert(session);
-        String analysis = buildHomeworkAnalysis(h, true);
-        AiMessage aiMsg = new AiMessage();
-        aiMsg.setSessionId(session.getId());
-        aiMsg.setRole("assistant");
-        aiMsg.setContent(analysis);
-        messageMapper.insert(aiMsg);
+        AiSession session = sessionMapper.selectOne(new LambdaQueryWrapper<AiSession>()
+                .eq(AiSession::getStudentId, studentId)
+                .eq(AiSession::getHomeworkId, homeworkId)
+                .orderByDesc(AiSession::getId)
+                .last("LIMIT 1"));
+        AiMessage aiMsg;
+        if (session == null) {
+            session = new AiSession();
+            session.setStudentId(studentId);
+            session.setTitle("AI解析：" + h.getTitle());
+            session.setCourseId(h.getCourseId());
+            session.setHomeworkId(homeworkId);
+            sessionMapper.insert(session);
+            aiMsg = new AiMessage();
+            aiMsg.setSessionId(session.getId());
+            aiMsg.setRole("assistant");
+            aiMsg.setContent(buildHomeworkAnalysis(h, true));
+            messageMapper.insert(aiMsg);
+        } else {
+            List<AiMessage> last = messageMapper.selectList(new LambdaQueryWrapper<AiMessage>()
+                    .eq(AiMessage::getSessionId, session.getId())
+                    .orderByDesc(AiMessage::getId)
+                    .last("LIMIT 1"));
+            aiMsg = last.isEmpty() ? null : last.get(0);
+            if (aiMsg == null) {
+                aiMsg = new AiMessage();
+                aiMsg.setSessionId(session.getId());
+                aiMsg.setRole("assistant");
+                aiMsg.setContent(buildHomeworkAnalysis(h, true));
+                messageMapper.insert(aiMsg);
+            }
+        }
         Map<String, Object> res = new HashMap<>();
         res.put("session", session);
         res.put("message", aiMsg);

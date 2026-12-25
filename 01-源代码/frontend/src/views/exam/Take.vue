@@ -144,12 +144,17 @@ async function autoSubmit() {
 
 onMounted(async () => {
   await load()
-  // 若无记录则自动开始
+  // 若无记录则自动开始；未开考等情况由后端拦截提示并返回列表
   if (!exam.value.myRecord) {
-    const start = await request.post(`/exam/${route.params.id}/start`)
-    await load()
-    if (start.remainMinutes != null) {
-      remainSeconds.value = Math.max(0, start.remainMinutes * 60)
+    try {
+      const start = await request.post(`/exam/${route.params.id}/start`)
+      await load()
+      if (start.remainMinutes != null) {
+        remainSeconds.value = Math.max(0, start.remainMinutes * 60)
+      }
+    } catch (e) {
+      router.replace('/exam/list')
+      return
     }
   }
 })

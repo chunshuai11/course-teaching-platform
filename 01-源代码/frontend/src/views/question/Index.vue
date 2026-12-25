@@ -15,7 +15,8 @@
         <el-menu :default-active="String(activeTypeId)" @select="onTypeSelect">
           <el-menu-item v-for="t in types" :key="t.id" :index="String(t.id)">
             <span style="flex: 1">{{ t.name }}</span>
-            <el-tag size="small" type="info">{{ t.questionCount }}</el-tag>
+            <el-tag size="small" type="info" style="margin-right: 6px">{{ t.questionCount }}</el-tag>
+            <el-icon style="color: #909399" title="删除题型" @click.stop="removeType(t)"><Delete /></el-icon>
           </el-menu-item>
         </el-menu>
         <el-empty v-if="courseId && !types.length" description="暂无题型" :image-size="60" />
@@ -31,8 +32,9 @@
             <el-option label="困难" :value="3" />
           </el-select>
           <el-button type="primary" @click="load">查询</el-button>
+          <div style="flex: 1" />
           <el-button type="success" @click="openQuestionDialog(null)">添加题目</el-button>
-          <el-button type="danger" :disabled="!selection.length" @click="batchDelete">批量删除({{ selection.length }})</el-button>
+          <el-button type="danger" plain :disabled="!selection.length" @click="batchDelete">批量删除({{ selection.length }})</el-button>
         </div>
         <el-table :data="list" stripe v-loading="loading" @selection-change="s => selection = s">
           <el-table-column type="selection" width="45" />

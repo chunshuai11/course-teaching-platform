@@ -8,6 +8,7 @@
           <el-option label="已结课" value="CLOSED" />
         </el-select>
         <el-button type="primary" @click="load">查询</el-button>
+        <div style="flex: 1" />
         <el-button v-if="canManage" type="success" @click="$router.push('/course/edit')">创建课程</el-button>
       </div>
 
@@ -23,7 +24,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="createdAt" label="创建时间" width="180" />
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="300" fixed="right">
           <template #default="{ row }">
             <el-button size="small" type="primary" @click="$router.push('/course/detail/' + row.id)">详情</el-button>
             <template v-if="canManage">
