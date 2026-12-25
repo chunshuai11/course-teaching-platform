@@ -32,20 +32,29 @@
       <el-tab-pane label="知识点管理" name="points">
         <div class="toolbar">
           <el-button v-if="canManage" type="success" @click="openPoint(null)">新增知识点</el-button>
+          <span style="color: #909399; font-size: 13px">点击知识点名称可查看其关联的题目/作业/实验</span>
         </div>
-        <el-table :data="points" stripe>
-          <el-table-column prop="id" label="ID" width="60" />
-          <el-table-column prop="name" label="知识点名称" min-width="180" />
-          <el-table-column prop="chapterName" label="所属章节" width="160" />
-          <el-table-column prop="description" label="说明" min-width="240" />
-          <el-table-column prop="linkCount" label="关联资源" width="90" />
-          <el-table-column v-if="canManage" label="操作" width="180" fixed="right">
-            <template #default="{ row }">
-              <el-button size="small" type="primary" @click="openPoint(row)">编辑</el-button>
-              <el-button size="small" type="danger" @click="removePoint(row)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <el-tree :data="treeData" node-key="id" default-expand-all :props="{ label: 'label', children: 'children' }"
+                 :filter-node-method="filterNode" ref="treeRef" :expand-on-click-node="false" class="kp-tree">
+          <template #default="{ data }">
+            <div class="tree-node">
+              <span class="tree-label" :class="{ 'kp-name': data.point }" @click="onNodeClick(data)">
+                {{ data.label }}
+              </span>
+              <span v-if="data.point" class="tree-actions">
+                <el-tag size="small" type="info" class="kp-count">{{ data.point.linkCount }}项关联</el-tag>
+                <template v-if="canManage">
+                  <el-button size="small" type="primary" link @click.stop="openPoint(data.point)">编辑</el-button>
+                  <el-button size="small" type="danger" link @click.stop="removePoint(data.point)">删除</el-button>
+                </template>
+              </span>
+              <span v-else class="tree-actions">
+                <el-button v-if="canManage" size="small" type="success" link @click.stop="openPointUnder(data.chapter)">+ 知识点</el-button>
+              </span>
+            </div>
+          </template>
+        </el-tree>
+        <el-empty v-if="!treeData.length" description="暂无知识点" />
       </el-tab-pane>
     </el-tabs>
 
@@ -129,6 +138,7 @@ const tab = ref('graph')
 const chapters = ref([])
 const points = ref([])
 const graphRef = ref(null)
+const treeRef = ref(null)
 let chart = null
 const chapterDialog = ref(false)
 const pointDialog = ref(false)
@@ -176,6 +186,57 @@ async function loadPoints() {
   points.value = await request.get('/knowledge/point/list', {
     params: { courseId: courseId.value, keyword: keyword.value || null }
   })
+  applyTreeFilter()
+}
+
+/** 树形数据：章节 → 知识点 */
+const treeData = computed(() => {
+  const chapterNodes = chapters.value.map(c => ({
+    id: 'c' + c.id,
+    label: `${c.name}（${points.value.filter(p => p.chapterId === c.id).length}个知识点）`,
+    chapter: c,
+    children: points.value.filter(p => p.chapterId === c.id).map(p => ({
+      id: 'p' + p.id,
+      label: p.name,
+      point: p,
+      children: []
+    }))
+  }))
+  const orphans = points.value.filter(p => !p.chapterId)
+  if (orphans.length) {
+    chapterNodes.push({
+      id: 'c0',
+      label: `未分章节（${orphans.length}个知识点）`,
+      chapter: null,
+      children: orphans.map(p => ({ id: 'p' + p.id, label: p.name, point: p, children: [] }))
+    })
+  }
+  return chapterNodes
+})
+
+function filterNode(value, data) {
+  if (!value) return true
+  return (data.label || '').includes(value)
+}
+
+function applyTreeFilter() {
+  if (treeRef.value) {
+    treeRef.value.filter(keyword.value || '')
+  }
+}
+
+function onNodeClick(data) {
+  if (data.point) {
+    request.get(`/knowledge/point/${data.point.id}/links`).then(res => {
+      linkData.value = res
+      linkDialog.value = true
+    })
+  }
+}
+
+function openPointUnder(chapter) {
+  Object.assign(pointForm, { id: null, chapterId: chapter ? chapter.id : null, name: '', sortNo: 0, description: '' })
+  pointDialog.value = true
 }
 
 async function loadGraph() {
@@ -272,3 +333,48 @@ async function removePoint(row) {
 
 onMounted(loadCourses)
 </script>
+
+<style scoped>
+.kp-tree {
+  margin-top: 6px;
+  background: transparent;
+}
+.kp-tree :deep(.el-tree-node__content) {
+  height: 34px;
+  border-radius: 6px;
+}
+.kp-tree :deep(.el-tree-node__content:hover) {
+  background: #f0f5ff;
+}
+.tree-node {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.tree-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.kp-name {
+  cursor: pointer;
+  color: #409EFF;
+}
+.kp-name:hover {
+  text-decoration: underline;
+}
+.tree-actions {
+  flex-shrink: 0;
+  margin-left: 10px;
+  display: inline-flex;
+  align-items: center;
+}
+.kp-count {
+  margin-right: 4px;
+}
+</style>

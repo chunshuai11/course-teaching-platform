@@ -23,6 +23,7 @@ const routes = [
       { path: 'class/detail/:id', name: 'class-detail', component: () => import('../views/class/Detail.vue'), meta: { title: '班级详情' } },
 
       // 题库
+      { path: 'class/my', name: 'class-my', component: () => import('../views/student/MyClass.vue'), meta: { title: '我的班级', roles: ['STUDENT'] } },
       { path: 'question/index', name: 'question-index', component: () => import('../views/question/Index.vue'), meta: { title: '题型与题库', roles: ['ADMIN', 'TEACHER'] } },
 
       // 作业

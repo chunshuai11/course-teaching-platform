@@ -267,6 +267,68 @@ public class ClassService {
                 .stream().map(ClassStudent::getClassId).collect(Collectors.toList());
     }
 
+    /** 我的班级列表(学生)：班级基础资料 */
+    public List<Map<String, Object>> myClasses(Long studentId) {
+        List<Long> classIds = classIdsOfStudent(studentId);
+        if (classIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Clazz> list = clazzMapper.selectBatchIds(classIds);
+        Map<Long, User> teachers = userMap(list.stream().map(Clazz::getHeadTeacherId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toList()));
+        List<Map<String, Object>> res = new ArrayList<>();
+        for (Clazz c : list) {
+            res.add(toMap(c, teachers));
+        }
+        return res;
+    }
+
+    /** 我的班级详情(学生)：基础资料 + 本班同学名单，非本班成员禁止查看 */
+    public Map<String, Object> myClassDetail(Long classId, Long studentId) {
+        if (!classIdsOfStudent(studentId).contains(classId)) {
+            throw new BusinessException(403, "你不是该班级成员，无法查看");
+        }
+        Clazz c = clazzMapper.selectById(classId);
+        if (c == null) {
+            throw new BusinessException(404, "班级不存在");
+        }
+        Map<String, Object> res = toMap(c, userMap(c.getHeadTeacherId() == null
+                ? new ArrayList<>() : java.util.Collections.singletonList(c.getHeadTeacherId())));
+        // 本班同学名单
+        List<Long> studentIds = classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
+                        .eq(ClassStudent::getClassId, classId))
+                .stream().map(ClassStudent::getStudentId).collect(Collectors.toList());
+        List<Map<String, Object>> classmates = new ArrayList<>();
+        if (!studentIds.isEmpty()) {
+            for (User u : userMapper.selectBatchIds(studentIds)) {
+                Map<String, Object> m = new HashMap<>();
+                m.put("id", u.getId());
+                m.put("studentNo", u.getStudentNo());
+                m.put("realName", u.getRealName());
+                m.put("email", u.getEmail());
+                classmates.add(m);
+            }
+        }
+        res.put("classmates", classmates);
+        // 关联课程
+        List<Long> courseIds = courseClassMapper.selectList(new LambdaQueryWrapper<CourseClass>()
+                        .eq(CourseClass::getClassId, classId))
+                .stream().map(CourseClass::getCourseId).collect(Collectors.toList());
+        List<Map<String, Object>> courses = new ArrayList<>();
+        if (!courseIds.isEmpty()) {
+            for (Course course : courseMapper.selectBatchIds(courseIds)) {
+                Map<String, Object> cm = new HashMap<>();
+                cm.put("id", course.getId());
+                cm.put("name", course.getName());
+                User t = course.getTeacherId() == null ? null : userMapper.selectById(course.getTeacherId());
+                cm.put("teacherName", t == null ? "" : t.getRealName());
+                courses.add(cm);
+            }
+        }
+        res.put("courses", courses);
+        return res;
+    }
+
     private Map<String, Object> toMap(Clazz c, Map<Long, User> teachers) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", c.getId());

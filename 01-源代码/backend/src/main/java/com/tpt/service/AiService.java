@@ -60,6 +60,7 @@ public class AiService {
     private final PointLinkMapper pointLinkMapper;
     private final QuestionMapper questionMapper;
     private final QuestionTypeMapper questionTypeMapper;
+    private final com.tpt.mapper.ExperimentMapper experimentMapper;
 
     @Value("${tpt.ai.enabled:true}")
     private boolean aiEnabled;
@@ -238,11 +239,38 @@ public class AiService {
         if (qa != null) {
             return qa;
         }
-        return "抱歉，我暂时没有找到与「" + abbreviate(message, 30) + "」直接相关的内容。\n\n"
-                + "你可以尝试：\n"
-                + "· 输入具体知识点名称，如\"排序算法\"、\"HTTP协议\"\n"
-                + "· 在作业页面点击\"AI解析\"，让我自动分析作业题目\n"
-                + "· 换一种说法描述你的问题";
+        // 实验检索
+        String ea = answerByExperiments(message);
+        if (ea != null) {
+            return ea;
+        }
+        return buildFallback(session, message);
+    }
+
+    /** 按实验标题/要求检索 */
+    private String answerByExperiments(String message) {
+        List<com.tpt.entity.Experiment> all = experimentMapper.selectList(
+                new LambdaQueryWrapper<com.tpt.entity.Experiment>()
+                        .orderByDesc(com.tpt.entity.Experiment::getId)
+                        .last("LIMIT 200"));
+        com.tpt.entity.Experiment best = null;
+        double bestScore = 0;
+        for (com.tpt.entity.Experiment e : all) {
+            double score = dice(message, e.getTitle());
+            if (StringUtils.isNotBlank(e.getDescription())) {
+                score = Math.max(score, dice(message, plainText(e.getDescription())) * 0.6);
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = e;
+            }
+        }
+        if (best != null && bestScore >= 0.25) {
+            return "🧪 找到相关实验：「" + best.getTitle() + "」\n\n"
+                    + abbreviate(plainText(best.getDescription()), 200)
+                    + "\n\n你可以到\"实验练习\"模块中打开该实验，在线编写代码并提交评测。";
+        }
+        return null;
     }
 
     private boolean isGreeting(String message) {
@@ -314,16 +342,25 @@ public class AiService {
     /** 按知识点关键词讲解 */
     private String answerByKnowledge(String message) {
         List<KnowledgePoint> points = pointMapper.selectList(null);
+        String normalizedMsg = normalize(message);
         KnowledgePoint best = null;
-        int bestScore = 0;
+        double bestScore = 0;
         for (KnowledgePoint p : points) {
-            int score = keywordScore(message, p.getName() + " " + p.getDescription());
+            double score = dice(message, p.getName());
+            // 知识点名完整出现在问题中，视为强匹配
+            String np = normalize(p.getName());
+            if (np.length() >= 2 && normalizedMsg.contains(np)) {
+                score = Math.max(score, 0.65);
+            }
+            if (StringUtils.isNotBlank(p.getDescription())) {
+                score = Math.max(score, dice(message, p.getName() + p.getDescription()) * 0.8);
+            }
             if (score > bestScore) {
                 bestScore = score;
                 best = p;
             }
         }
-        if (best != null && bestScore >= 2) {
+        if (best != null && bestScore >= 0.3) {
             StringBuilder sb = new StringBuilder();
             sb.append("📖 知识点：").append(best.getName()).append("\n\n");
             if (StringUtils.isNotBlank(best.getDescription())) {
@@ -350,18 +387,18 @@ public class AiService {
 
     /** 按题干关键词检索题目 */
     private String answerByQuestions(String message) {
-        // 从消息中提取可能的关键词(2字以上的中文片段)
-        List<Question> all = questionMapper.selectList(null);
+        List<Question> all = questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                .orderByDesc(Question::getId).last("LIMIT 500"));
         Question best = null;
-        int bestScore = 0;
+        double bestScore = 0;
         for (Question q : all) {
-            int score = keywordScore(message, plainText(q.getStem()));
+            double score = dice(message, plainText(q.getStem()));
             if (score > bestScore) {
                 bestScore = score;
                 best = q;
             }
         }
-        if (best != null && bestScore >= 2) {
+        if (best != null && bestScore >= 0.3) {
             StringBuilder sb = new StringBuilder();
             sb.append("💡 为你找到相关题目：\n\n");
             sb.append(plainText(best.getStem())).append("\n");
@@ -379,24 +416,78 @@ public class AiService {
         return null;
     }
 
-    private int keywordScore(String message, String text) {
-        if (text == null) {
-            return 0;
+    /** 未匹配时的引导回复 */
+    private String buildFallback(AiSession session, String message) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("抱歉，我没有直接匹配到「").append(abbreviate(message, 20)).append("」相关的内容。\n\n你可以尝试：\n");
+        List<KnowledgePoint> points;
+        if (session != null && session.getCourseId() != null) {
+            points = pointMapper.selectList(new LambdaQueryWrapper<KnowledgePoint>()
+                    .eq(KnowledgePoint::getCourseId, session.getCourseId())
+                    .orderByAsc(KnowledgePoint::getSortNo)
+                    .last("LIMIT 10"));
+        } else {
+            points = pointMapper.selectList(new LambdaQueryWrapper<KnowledgePoint>()
+                    .orderByAsc(KnowledgePoint::getSortNo)
+                    .last("LIMIT 10"));
         }
-        int score = 0;
-        String t = text.toLowerCase();
-        for (int len = 4; len >= 2; len--) {
-            for (int i = 0; i + len <= message.length(); i++) {
-                String key = message.substring(i, i + len);
-                if (key.trim().length() < 2) {
-                    continue;
-                }
-                if (t.contains(key.toLowerCase())) {
-                    score += len;
+        if (!points.isEmpty()) {
+            sb.append("· 向我提问以下知识点：");
+            for (int i = 0; i < points.size(); i++) {
+                sb.append(points.get(i).getName());
+                if (i < points.size() - 1) {
+                    sb.append("、");
                 }
             }
+            sb.append("\n");
         }
-        return score;
+        sb.append("· 在作业页面点击\"AI解析\"，让我自动分析作业题目\n");
+        sb.append("· 换一种更简洁的说法描述你的问题");
+        return sb.toString();
+    }
+
+    /** 字符bigram Dice相似度(0~1)，对短中文文本匹配效果好 */
+    private double dice(String a, String b) {
+        String na = normalize(a);
+        String nb = normalize(b);
+        if (na.length() < 2 || nb.length() < 2) {
+            return 0;
+        }
+        java.util.Set<String> bigrams = new java.util.HashSet<>();
+        for (int i = 0; i + 2 <= na.length(); i++) {
+            bigrams.add(na.substring(i, i + 2));
+        }
+        int common = 0;
+        for (int i = 0; i + 2 <= nb.length(); i++) {
+            if (bigrams.contains(nb.substring(i, i + 2))) {
+                common++;
+            }
+        }
+        return 2.0 * common / (na.length() - 1 + nb.length() - 1);
+    }
+
+    /** 归一化：去空白/标点/常见提问词 */
+    private String normalize(String s) {
+        if (s == null) {
+            return "";
+        }
+        String t = s.toLowerCase()
+                .replaceAll("<[^>]+>", "")
+                .replaceAll("[\\s\\p{Punct}，。！？、；：\"'（）()【】《》]", "")
+                .replace("什么是", "")
+                .replace("是什么", "")
+                .replace("怎么", "")
+                .replace("如何", "")
+                .replace("请问", "")
+                .replace("帮我", "")
+                .replace("讲讲", "")
+                .replace("讲解", "")
+                .replace("解释", "")
+                .replace("一下", "")
+                .replace("告诉我", "")
+                .replace("吗", "")
+                .replace("呢", "");
+        return t;
     }
 
     private List<KnowledgePoint> kpsOf(String sourceType, Long sourceId) {
@@ -429,7 +520,7 @@ public class AiService {
                 if (res.contains(q)) {
                     continue;
                 }
-                if (keywordScore(keyword, plainText(q.getStem())) >= 4) {
+                if (dice(keyword, plainText(q.getStem())) >= 0.35) {
                     res.add(q);
                 }
                 if (res.size() >= 5) {

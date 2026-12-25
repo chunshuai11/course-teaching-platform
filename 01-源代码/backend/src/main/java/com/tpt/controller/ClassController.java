@@ -32,6 +32,18 @@ public class ClassController {
         this.opLogService = opLogService;
     }
 
+    @RequireRole("STUDENT")
+    @GetMapping("/my")
+    public Result<?> myClasses() {
+        return Result.ok(classService.myClasses(com.tpt.common.UserContext.userId()));
+    }
+
+    @RequireRole("STUDENT")
+    @GetMapping("/my/{id}")
+    public Result<?> myClassDetail(@PathVariable Long id) {
+        return Result.ok(classService.myClassDetail(id, com.tpt.common.UserContext.userId()));
+    }
+
     @RequireRole
     @GetMapping("/list")
     public Result<?> groupedList() {

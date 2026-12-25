@@ -77,6 +77,7 @@ const menuDefs = {
   STUDENT: [
     { path: '/dashboard', title: '学习看板', icon: 'DataLine' },
     { path: '/course/list', title: '我的课程', icon: 'Notebook' },
+    { path: '/class/my', title: '我的班级', icon: 'School' },
     { path: '/homework/list', title: '我的作业', icon: 'EditPen' },
     { path: '/exam/list', title: '我的考试', icon: 'DocumentChecked' },
     { path: '/ai/chat', title: 'AI助教', icon: 'MagicStick' },
