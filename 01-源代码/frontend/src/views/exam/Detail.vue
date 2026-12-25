@@ -1,5 +1,6 @@
 <template>
   <div v-if="exam.id">
+    <BackButton fallback="/exam/list" />
     <div class="page-card">
       <div class="head">
         <h2>{{ exam.title }}
@@ -80,9 +81,9 @@
                 <el-input-number v-model="row.score" :min="1" :max="100" :precision="1" size="small" />
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="80">
+            <el-table-column label="操作" width="80" align="center">
               <template #default="{ row }">
-                <el-button size="small" type="danger" @click="removeQuestion(row)">移除</el-button>
+                <el-button size="small" type="danger" link @click="removeQuestion(row)">移除</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -101,10 +102,10 @@
             <el-table-column prop="objectiveScore" label="客观题分" width="100" />
             <el-table-column prop="finalScore" label="总分" width="90" />
             <el-table-column prop="submitTime" label="提交时间" width="170" />
-            <el-table-column label="操作" width="150" fixed="right">
+            <el-table-column label="操作" width="170" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button size="small" @click="$router.push('/exam/result/' + row.id)">查看答卷</el-button>
-                <el-button v-if="row.status !== 'GRADED'" size="small" type="primary" @click="openGrade(row)">批改</el-button>
+                <el-button size="small" type="primary" link @click="$router.push('/exam/result/' + row.id)">查看答卷</el-button>
+                <el-button v-if="row.status !== 'GRADED'" size="small" type="warning" link @click="openGrade(row)">批改</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -183,6 +184,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 import request from '../../api/request'
+import BackButton from '../../components/BackButton.vue'
 import { useUserStore } from '../../store/user'
 
 const route = useRoute()

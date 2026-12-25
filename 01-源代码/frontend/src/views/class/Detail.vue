@@ -1,5 +1,6 @@
 <template>
   <div v-if="data.id">
+    <BackButton fallback="/class/list" />
     <div class="page-card">
       <div class="head">
         <div>
@@ -102,6 +103,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
+import BackButton from '../../components/BackButton.vue'
 import { useUserStore } from '../../store/user'
 
 const route = useRoute()
@@ -181,7 +183,14 @@ async function doImport() {
   importing.value = true
   try {
     const res = await request.post(`/class/${route.params.id}/importStudents`, { rows })
-    ElMessage.success(`导入完成：新建账号 ${res.created} 个，加入班级 ${res.added} 人${res.failed.length ? `，失败 ${res.failed.length} 条` : ''}`)
+    if (res.failed && res.failed.length) {
+      const lines = res.failed.map(f => `· ${f.studentNo}（${f.name}）：${f.reason}`).join('\n')
+      await ElMessageBox.alert(
+        `成功导入：新建账号 ${res.created} 个，加入班级 ${res.added} 人。\n\n以下 ${res.failed.length} 条未导入：\n\n${lines}`,
+        '导入结果', { confirmButtonText: '知道了' })
+    } else {
+      ElMessage.success(`导入完成：新建账号 ${res.created} 个，加入班级 ${res.added} 人`)
+    }
     importVisible.value = false
     importText.value = ''
     load()

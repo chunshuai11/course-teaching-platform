@@ -1,5 +1,6 @@
 <template>
   <div v-if="data.id">
+    <BackButton fallback="/experiment/list" />
     <div class="page-card">
       <h2>{{ data.title }}</h2>
       <p class="sub">{{ data.courseName }} ｜ 语言：{{ data.language }} ｜ 时限：{{ data.timeLimitMs }}ms</p>
@@ -87,6 +88,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../../api/request'
+import BackButton from '../../components/BackButton.vue'
 import { useUserStore } from '../../store/user'
 
 const route = useRoute()

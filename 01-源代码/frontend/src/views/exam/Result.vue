@@ -1,5 +1,6 @@
 <template>
   <div v-if="data.id">
+    <BackButton fallback="/exam/list" />
     <div class="page-card result-head">
       <h2>考试结果：{{ data.examTitle }}</h2>
       <p class="sub">{{ data.studentName }}（{{ data.studentNo }}）｜ 提交时间：{{ data.submitTime }}</p>
@@ -43,6 +44,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import request from '../../api/request'
+import BackButton from '../../components/BackButton.vue'
 
 const route = useRoute()
 const data = ref({})

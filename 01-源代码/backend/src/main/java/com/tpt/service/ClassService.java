@@ -239,20 +239,18 @@ public class ClassService {
                 u.setStatus(1);
                 userMapper.insert(u);
                 created++;
-            } else if (!"STUDENT".equals(u.getRole())) {
-                Map<String, String> f = new HashMap<>(row);
-                f.put("reason", "学号已被非学生账号占用");
-                failed.add(f);
-                continue;
-            }
-            Long exist = classStudentMapper.selectCount(new LambdaQueryWrapper<ClassStudent>()
-                    .eq(ClassStudent::getClassId, classId).eq(ClassStudent::getStudentId, u.getId()));
-            if (exist == 0) {
                 ClassStudent cs = new ClassStudent();
                 cs.setClassId(classId);
                 cs.setStudentId(u.getId());
                 classStudentMapper.insert(cs);
                 added++;
+            } else {
+                // 学号已存在：提示不可导入，不创建账号也不加入班级
+                Map<String, String> f = new HashMap<>(row);
+                f.put("reason", "STUDENT".equals(u.getRole())
+                        ? "该学号已存在账号，不可重复导入，请用\"手动添加学生\"关联"
+                        : "学号已被非学生账号占用");
+                failed.add(f);
             }
         }
         Map<String, Object> res = new HashMap<>();

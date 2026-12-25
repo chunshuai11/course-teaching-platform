@@ -1,5 +1,6 @@
 <template>
   <div v-if="data.id">
+    <BackButton fallback="/homework/list" />
     <div class="page-card">
       <div class="head">
         <div>
@@ -115,6 +116,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../../api/request'
 import RichEditor from '../../components/RichEditor.vue'
+import BackButton from '../../components/BackButton.vue'
 import { useUserStore } from '../../store/user'
 
 const route = useRoute()

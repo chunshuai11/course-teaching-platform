@@ -1,5 +1,6 @@
 <template>
   <div v-if="data.id">
+    <BackButton fallback="/course/list" />
     <!-- 头部横幅 -->
     <div class="banner">
       <div class="banner-left">
@@ -113,6 +114,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import request from '../../api/request'
+import BackButton from '../../components/BackButton.vue'
 import { useUserStore } from '../../store/user'
 
 const route = useRoute()

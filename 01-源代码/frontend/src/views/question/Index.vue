@@ -3,23 +3,23 @@
     <el-row :gutter="16">
       <!-- 左侧：题型 -->
       <el-col :span="6">
-        <div class="toolbar" style="justify-content: space-between">
-          <h4>题型列表</h4>
-          <el-button size="small" type="primary" @click="openTypeDialog(null)">新增题型</el-button>
-        </div>
-        <div class="course-picker">
-          <el-select v-model="courseId" placeholder="选择课程" style="width: 100%" @change="onCourseChange">
+        <div class="type-panel">
+          <div class="type-head">
+            <span class="type-title">题型列表</span>
+            <el-button size="small" type="primary" @click="openTypeDialog(null)">新增题型</el-button>
+          </div>
+          <el-select v-model="courseId" placeholder="选择课程" style="width: 100%; margin: 10px 0 4px" @change="onCourseChange">
             <el-option v-for="c in courses" :key="c.id" :label="c.name" :value="c.id" />
           </el-select>
+          <el-menu :default-active="String(activeTypeId)" @select="onTypeSelect" class="type-menu">
+            <el-menu-item v-for="t in types" :key="t.id" :index="String(t.id)" class="type-item">
+              <span class="type-name">{{ t.name }}</span>
+              <el-tag size="small" type="info" class="type-count">{{ t.questionCount }}</el-tag>
+              <el-icon class="type-del" title="删除题型" @click.stop="removeType(t)"><Delete /></el-icon>
+            </el-menu-item>
+          </el-menu>
+          <el-empty v-if="courseId && !types.length" description="暂无题型" :image-size="60" />
         </div>
-        <el-menu :default-active="String(activeTypeId)" @select="onTypeSelect">
-          <el-menu-item v-for="t in types" :key="t.id" :index="String(t.id)" class="type-item">
-            <span class="type-name">{{ t.name }}</span>
-            <el-tag size="small" type="info" class="type-count">{{ t.questionCount }}</el-tag>
-            <el-icon class="type-del" title="删除题型" @click.stop="removeType(t)"><Delete /></el-icon>
-          </el-menu-item>
-        </el-menu>
-        <el-empty v-if="courseId && !types.length" description="暂无题型" :image-size="60" />
       </el-col>
 
       <!-- 右侧：题目 -->
@@ -48,10 +48,10 @@
               <el-tag :type="['', 'success', 'warning', 'danger'][row.difficulty]">{{ diffName(row.difficulty) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="130" fixed="right">
+          <el-table-column label="操作" width="140" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button size="small" type="primary" @click="openQuestionDialog(row)">编辑</el-button>
-              <el-button size="small" type="danger" @click="del(row)">删除</el-button>
+              <el-button size="small" type="primary" link @click="openQuestionDialog(row)">编辑</el-button>
+              <el-button size="small" type="danger" link @click="del(row)">删除</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -319,8 +319,24 @@ onMounted(loadCourses)
 </script>
 
 <style scoped>
-.course-picker {
-  margin-bottom: 12px;
+.type-panel {
+  background: #fff;
+  border-radius: 8px;
+  padding: 14px;
+  min-height: 480px;
+}
+.type-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.type-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
+.type-menu {
+  border-right: none;
 }
 .type-item {
   display: flex;
