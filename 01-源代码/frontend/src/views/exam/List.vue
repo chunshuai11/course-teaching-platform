@@ -52,6 +52,8 @@
             <el-button v-else-if="row.status === 'IN_PROGRESS'" size="small" type="success"
                        @click="$router.push('/exam/take/' + row.id)">
               {{ row.myRecord ? '继续答题' : '开始考试' }}</el-button>
+            <el-button v-else-if="row.myRecord" size="small" type="primary"
+                       @click="$router.push('/exam/result/' + row.myRecord.id)">查看答卷</el-button>
           </template>
         </template>
       </el-table-column>
