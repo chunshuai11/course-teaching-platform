@@ -112,7 +112,6 @@ async function send() {
   try {
     const res = await request.post('/ai/chat', { sessionId: currentId.value, message: text })
     messages.value.push(res.message)
-    currentSession.value.title = currentSession.value.title
     await loadSessions()
   } finally {
     typing.value = false

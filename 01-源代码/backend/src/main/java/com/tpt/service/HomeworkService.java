@@ -1,6 +1,7 @@
 package com.tpt.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tpt.common.BusinessException;
 import com.tpt.common.UserContext;
@@ -239,13 +240,15 @@ public class HomeworkService {
             s.setSubmitTime(LocalDateTime.now());
             submissionMapper.insert(s);
         } else {
-            s.setContent(content);
-            s.setSubmitTime(LocalDateTime.now());
             // 重新提交后清除旧成绩与评语，等待教师重新批改
-            s.setScore(null);
-            s.setComment(null);
-            s.setGradeTime(null);
-            submissionMapper.updateById(s);
+            // 注意：updateById 默认忽略 null 字段，须用 UpdateWrapper 显式置空
+            submissionMapper.update(null, new LambdaUpdateWrapper<HomeworkSubmission>()
+                    .eq(HomeworkSubmission::getId, s.getId())
+                    .set(HomeworkSubmission::getContent, content)
+                    .set(HomeworkSubmission::getSubmitTime, LocalDateTime.now())
+                    .set(HomeworkSubmission::getScore, null)
+                    .set(HomeworkSubmission::getComment, null)
+                    .set(HomeworkSubmission::getGradeTime, null));
         }
     }
 
