@@ -78,16 +78,21 @@ public class UserService {
         userMapper.updateById(u);
     }
 
-    public void resetPassword(Long id, String newPassword) {
-        if (newPassword == null || newPassword.length() < 6) {
-            throw new BusinessException(400, "新密码长度至少6位");
-        }
+    /** 重置密码：不指定新密码时重置为默认密码 123456 */
+    public String resetPassword(Long id, String newPassword) {
         User u = userMapper.selectById(id);
         if (u == null) {
             throw new BusinessException(404, "用户不存在");
         }
-        u.setPassword(authService.encode(newPassword));
+        String pwd = newPassword;
+        if (pwd == null || pwd.trim().isEmpty()) {
+            pwd = "123456";
+        } else if (pwd.length() < 6) {
+            throw new BusinessException(400, "新密码长度至少6位");
+        }
+        u.setPassword(authService.encode(pwd));
         userMapper.updateById(u);
+        return pwd;
     }
 
     /** 教师下拉列表 */

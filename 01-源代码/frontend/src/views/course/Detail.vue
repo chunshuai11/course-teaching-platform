@@ -106,7 +106,8 @@ import { useUserStore } from '../../store/user'
 
 const route = useRoute()
 const store = useUserStore()
-const canManage = computed(() => ['ADMIN', 'TEACHER'].includes(store.role))
+// 课程管理服务教师角色，管理员只读查看
+const canManage = computed(() => ['TEACHER'].includes(store.role))
 const isStudent = computed(() => store.role === 'STUDENT')
 const data = ref({})
 const homeworks = ref([])

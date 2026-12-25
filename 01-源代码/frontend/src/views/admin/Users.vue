@@ -54,13 +54,13 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="resetVisible" title="重置密码" width="400px">
-      <el-form label-width="90px">
-        <el-form-item label="新密码" required><el-input v-model="resetForm.newPassword" show-password /></el-form-item>
-      </el-form>
+    <el-dialog v-model="resetVisible" title="重置密码" width="420px">
+      <el-alert type="warning" :closable="false" style="margin-bottom: 12px">
+        <p>将把用户 <b>{{ resetForm.username }}</b> 的密码重置为默认密码 <b>123456</b>，确定继续？</p>
+      </el-alert>
       <template #footer>
         <el-button @click="resetVisible = false">取消</el-button>
-        <el-button type="primary" @click="doReset">确定</el-button>
+        <el-button type="primary" @click="doReset">确定重置</el-button>
       </template>
     </el-dialog>
   </div>
@@ -78,7 +78,7 @@ const query = reactive({ page: 1, size: 10, role: '', keyword: '' })
 const createVisible = ref(false)
 const resetVisible = ref(false)
 const form = reactive({ username: '', realName: '', password: '', email: '' })
-const resetForm = reactive({ id: null, newPassword: '' })
+const resetForm = reactive({ id: null, username: '' })
 
 const roleName = r => ({ ADMIN: '管理员', TEACHER: '教师', STUDENT: '学生' }[r] || r)
 const roleTag = r => ({ ADMIN: 'danger', TEACHER: 'primary', STUDENT: 'success' }[r] || 'info')
@@ -118,17 +118,13 @@ async function toggleStatus(row) {
 
 function openReset(row) {
   resetForm.id = row.id
-  resetForm.newPassword = ''
+  resetForm.username = row.username
   resetVisible.value = true
 }
 
 async function doReset() {
-  if (!resetForm.newPassword || resetForm.newPassword.length < 6) {
-    ElMessage.warning('新密码至少6位')
-    return
-  }
-  await request.put('/user/resetPassword', resetForm)
-  ElMessage.success('重置成功')
+  const res = await request.put('/user/resetPassword', { id: resetForm.id })
+  ElMessage.success(`重置成功，新密码为 ${res.newPassword}`)
   resetVisible.value = false
 }
 

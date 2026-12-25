@@ -48,7 +48,8 @@ import request from '../../api/request'
 import { useUserStore } from '../../store/user'
 
 const store = useUserStore()
-const canManage = computed(() => ['ADMIN', 'TEACHER'].includes(store.role))
+// 课程管理服务教师角色，管理员只读查看
+const canManage = computed(() => ['TEACHER'].includes(store.role))
 const list = ref([])
 const loading = ref(false)
 const keyword = ref('')

@@ -5,6 +5,8 @@ import com.tpt.common.JwtUtil;
 import com.tpt.common.LoginUser;
 import com.tpt.common.RequireRole;
 import com.tpt.common.UserContext;
+import com.tpt.entity.User;
+import com.tpt.mapper.UserMapper;
 import io.jsonwebtoken.Claims;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
@@ -14,15 +16,17 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
- * 登录鉴权 + 角色校验拦截器
+ * 登录鉴权 + 角色校验 + 账号状态校验拦截器
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 
     private final JwtUtil jwtUtil;
+    private final UserMapper userMapper;
 
-    public AuthInterceptor(JwtUtil jwtUtil) {
+    public AuthInterceptor(JwtUtil jwtUtil, UserMapper userMapper) {
         this.jwtUtil = jwtUtil;
+        this.userMapper = userMapper;
     }
 
     @Override
@@ -50,10 +54,19 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
         try {
             Claims claims = jwtUtil.parse(token);
+            Long userId = Long.valueOf(claims.getSubject());
+            // 校验账号当前状态：被禁用后即使持有有效令牌也立即失效
+            User dbUser = userMapper.selectById(userId);
+            if (dbUser == null) {
+                throw new BusinessException(401, "账号不存在或已被删除");
+            }
+            if (dbUser.getStatus() != null && dbUser.getStatus() == 0) {
+                throw new BusinessException(403, "账号已被禁用，请联系管理员");
+            }
             LoginUser lu = new LoginUser();
-            lu.setId(Long.valueOf(claims.getSubject()));
-            lu.setUsername((String) claims.get("username"));
-            lu.setRole((String) claims.get("role"));
+            lu.setId(userId);
+            lu.setUsername(dbUser.getUsername());
+            lu.setRole(dbUser.getRole());
             UserContext.set(lu);
         } catch (BusinessException e) {
             throw e;

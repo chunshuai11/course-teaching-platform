@@ -266,3 +266,20 @@ CREATE TABLE IF NOT EXISTS ai_message (
   PRIMARY KEY (id),
   KEY idx_session (session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI消息表';
+
+-- 操作日志表
+CREATE TABLE IF NOT EXISTS op_log (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  user_id BIGINT DEFAULT NULL COMMENT '操作人ID',
+  username VARCHAR(50) DEFAULT NULL COMMENT '操作人用户名',
+  role VARCHAR(20) DEFAULT NULL COMMENT '操作人角色',
+  module VARCHAR(30) DEFAULT NULL COMMENT '业务模块',
+  action VARCHAR(50) DEFAULT NULL COMMENT '操作动作',
+  detail VARCHAR(500) DEFAULT NULL COMMENT '操作详情',
+  ip VARCHAR(50) DEFAULT NULL COMMENT '来源IP',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_module (module),
+  KEY idx_created (created_at),
+  KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';

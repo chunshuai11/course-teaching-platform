@@ -58,6 +58,7 @@ const menuDefs = {
   ADMIN: [
     { path: '/dashboard', title: '数据看板', icon: 'DataLine' },
     { path: '/admin/users', title: '用户管理', icon: 'User' },
+    { path: '/admin/logs', title: '操作日志', icon: 'Tickets' },
     { path: '/course/list', title: '课程管理', icon: 'Notebook' },
     { path: '/class/list', title: '班级管理', icon: 'School' },
     { path: '/profile', title: '个人中心', icon: 'Setting' }

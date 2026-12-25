@@ -11,11 +11,12 @@ const routes = [
 
       // 管理员
       { path: 'admin/users', name: 'admin-users', component: () => import('../views/admin/Users.vue'), meta: { title: '用户管理', roles: ['ADMIN'] } },
+      { path: 'admin/logs', name: 'admin-logs', component: () => import('../views/admin/Logs.vue'), meta: { title: '操作日志', roles: ['ADMIN'] } },
 
       // 课程
       { path: 'course/list', name: 'course-list', component: () => import('../views/course/List.vue'), meta: { title: '课程管理' } },
       { path: 'course/detail/:id', name: 'course-detail', component: () => import('../views/course/Detail.vue'), meta: { title: '课程详情' } },
-      { path: 'course/edit/:id?', name: 'course-edit', component: () => import('../views/course/Edit.vue'), meta: { title: '课程编辑', roles: ['ADMIN', 'TEACHER'] } },
+      { path: 'course/edit/:id?', name: 'course-edit', component: () => import('../views/course/Edit.vue'), meta: { title: '课程编辑', roles: ['TEACHER'] } },
 
       // 班级
       { path: 'class/list', name: 'class-list', component: () => import('../views/class/List.vue'), meta: { title: '班级管理' } },

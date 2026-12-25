@@ -98,7 +98,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
@@ -107,7 +107,8 @@ import { useUserStore } from '../../store/user'
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
-const canManage = computed(() => ['ADMIN', 'TEACHER'].includes(store.role))
+// 班级管理服务教师角色，管理员只读查看
+const canManage = computed(() => ['TEACHER'].includes(store.role))
 const data = ref({})
 const addVisible = ref(false)
 const importVisible = ref(false)
