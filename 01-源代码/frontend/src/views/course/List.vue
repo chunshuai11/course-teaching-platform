@@ -13,6 +13,11 @@
       </div>
 
       <el-table :data="list" stripe v-loading="loading">
+        <el-table-column width="64" align="center">
+          <template #default="{ row }">
+            <div class="course-avatar" :style="{ background: avatarColor(row.name) }">{{ firstChar(row.name) }}</div>
+          </template>
+        </el-table-column>
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column prop="name" label="课程名称" min-width="180" />
         <el-table-column prop="code" label="课程编号" width="120" />
@@ -64,6 +69,19 @@ async function load() {
   }
 }
 
+const AVATAR_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4', '#FF9800', '#5C7CFA']
+
+function firstChar(name) {
+  return (name || '?').trim().slice(0, 1)
+}
+
+function avatarColor(name) {
+  const s = name || ''
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]
+}
+
 async function toggleStatus(row) {
   await request.put(`/course/${row.id}/status`, { status: row.status === 'OPEN' ? 'CLOSED' : 'OPEN' })
   ElMessage.success('操作成功')
@@ -79,3 +97,17 @@ async function remove(row) {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.course-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>

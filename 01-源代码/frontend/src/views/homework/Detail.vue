@@ -54,6 +54,12 @@
     <!-- 教师：批改列表 -->
     <div v-else class="page-card">
       <h3>提交情况（{{ data.submittedCount }}/{{ data.studentCount }}）</h3>
+      <div v-if="(data.unsubmitted || []).length" class="unsub-panel">
+        <h4 class="unsub-title">未提交学生（{{ data.unsubmitted.length }}人）</h4>
+        <el-tag v-for="u in data.unsubmitted" :key="u.studentId" type="info" effect="plain" class="unsub-tag">
+          {{ u.realName }}（{{ u.studentNo }}）
+        </el-tag>
+      </div>
       <el-table :data="data.submissions || []" stripe style="margin-top: 12px">
         <el-table-column prop="studentNo" label="学号" width="120" />
         <el-table-column prop="studentName" label="姓名" width="100" />
@@ -199,5 +205,20 @@ onMounted(load)
   border: 1px solid #eee;
   border-radius: 4px;
   padding: 10px;
+}
+.unsub-panel {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #fdf6ec;
+  border: 1px solid #faecd8;
+  border-radius: 6px;
+}
+.unsub-title {
+  font-size: 13px;
+  color: #b88230;
+  margin-bottom: 8px;
+}
+.unsub-tag {
+  margin: 0 8px 6px 0;
 }
 </style>

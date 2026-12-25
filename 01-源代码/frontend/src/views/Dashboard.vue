@@ -1,5 +1,20 @@
 <template>
   <div>
+    <div class="welcome-banner">
+      <div>
+        <h2 class="w-title">{{ greeting }}，{{ userName }}！</h2>
+        <p class="w-sub">{{ dateText }} · {{ subText }}</p>
+      </div>
+      <svg viewBox="0 0 220 90" width="200" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="30" cy="70" r="40" fill="rgba(255,255,255,0.12)" />
+        <circle cx="200" cy="14" r="30" fill="rgba(255,255,255,0.1)" />
+        <path d="M10 60 L110 12 L210 60 L110 108 Z" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" stroke-linejoin="round" />
+        <path d="M10 60 L110 108 L210 60" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
+        <path d="M110 60 L110 108" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+        <circle cx="110" cy="76" r="5" fill="#ffd666" />
+      </svg>
+    </div>
+
     <div class="page-card">
       <h3 style="margin-bottom: 16px">{{ title }}</h3>
       <el-row :gutter="16">
@@ -67,8 +82,27 @@ import { useUserStore } from '../store/user'
 
 const store = useUserStore()
 const role = computed(() => store.role)
+const userName = computed(() => (store.user && (store.user.realName || store.user.username)) || '')
 const data = ref({})
 const title = computed(() => (role.value === 'ADMIN' ? '平台数据总览' : role.value === 'TEACHER' ? '教学工作台' : '我的学习看板'))
+
+const greeting = computed(() => {
+  const h = new Date().getHours()
+  if (h < 6) return '夜深了'
+  if (h < 12) return '早上好'
+  if (h < 18) return '下午好'
+  return '晚上好'
+})
+const dateText = computed(() => {
+  const d = new Date()
+  const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()]
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${week}`
+})
+const subText = computed(() => ({
+  ADMIN: '平台运行平稳，各模块数据一目了然',
+  TEACHER: '用心备课，轻松掌握每一份作业与考试',
+  STUDENT: '每天进步一点点，AI助教伴你学习'
+}[role.value] || ''))
 
 const cards = computed(() => {
   const d = data.value
@@ -119,6 +153,26 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.welcome-banner {
+  margin: 16px 16px 0;
+  padding: 22px 28px;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #3b7fe0 0%, #4a9eff 55%, #36cfc9 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.w-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+.w-sub {
+  margin-top: 8px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
 .stat-card {
   border-radius: 8px;
   color: #fff;

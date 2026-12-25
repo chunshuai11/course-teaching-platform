@@ -169,6 +169,25 @@ public class HomeworkService {
             res.put("submissions", submissions);
             res.put("studentCount", studentIds.size());
             res.put("submittedCount", subs.size());
+            // 未提交学生名单
+            java.util.Set<Long> submittedIds = subs.stream()
+                    .map(HomeworkSubmission::getStudentId).collect(Collectors.toSet());
+            List<Map<String, Object>> unsubmitted = new ArrayList<>();
+            for (Long sid : studentIds) {
+                if (submittedIds.contains(sid)) {
+                    continue;
+                }
+                User u = students.get(sid);
+                if (u == null) {
+                    continue;
+                }
+                Map<String, Object> m = new HashMap<>();
+                m.put("studentId", sid);
+                m.put("studentNo", u.getStudentNo());
+                m.put("realName", u.getRealName());
+                unsubmitted.add(m);
+            }
+            res.put("unsubmitted", unsubmitted);
         }
         return res;
     }

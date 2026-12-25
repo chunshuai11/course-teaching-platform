@@ -9,8 +9,8 @@
       <h4 style="margin-bottom: 12px; color: #409EFF">{{ g.grade }}</h4>
       <el-row :gutter="16">
         <el-col v-for="c in g.classes" :key="c.id" :span="8">
-          <div class="class-card" @click="$router.push('/class/detail/' + c.id)">
-            <div class="class-name">{{ c.name }}</div>
+          <div class="class-card" :style="{ borderTop: '3px solid ' + cardColor(c.name) }" @click="$router.push('/class/detail/' + c.id)">
+            <div class="class-name"><el-icon :color="cardColor(c.name)"><School /></el-icon>{{ c.name }}</div>
             <div class="class-info">
               <span>专业：{{ c.major || '-' }}</span>
               <span>班主任：{{ c.headTeacherName || '-' }}</span>
@@ -66,6 +66,15 @@ for (let i = 0; i < 5; i++) {
   gradeOptions.push(`${nowYear - i}级`)
 }
 
+const CARD_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4']
+
+function cardColor(name) {
+  const s = name || ''
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997
+  return CARD_COLORS[h % CARD_COLORS.length]
+}
+
 async function load() {
   groups.value = await request.get('/class/list')
 }
@@ -100,16 +109,19 @@ onMounted(async () => {
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: 12px;
-  background: #fafbfc;
+  background: #fff;
 }
 .class-card:hover {
-  border-color: #409EFF;
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.15);
+  box-shadow: 0 6px 18px rgba(64, 158, 255, 0.16);
+  transform: translateY(-2px);
 }
 .class-name {
   font-size: 16px;
   font-weight: 600;
   margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .class-info {
   display: flex;

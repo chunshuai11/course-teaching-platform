@@ -1,21 +1,32 @@
 <template>
   <el-container style="height: 100%">
-    <el-aside width="220px" class="aside">
+    <el-aside width="224px" class="aside">
       <div class="logo">
-        <el-icon :size="26" color="#409EFF"><School /></el-icon>
+        <svg viewBox="0 0 48 48" width="30" height="30" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 20 L24 10 L44 20 L24 30 Z" fill="#ffd666" />
+          <path d="M4 20 L24 30 L44 20" fill="none" stroke="#e6a23c" stroke-width="1.5" />
+          <path d="M24 30 L24 40" stroke="#e6a23c" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="24" cy="42" r="3" fill="#ffd666" stroke="#e6a23c" stroke-width="1.5" />
+          <path d="M44 20 L44 33" stroke="#409EFF" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
         <span>课程智慧教学平台</span>
       </div>
-      <el-menu :default-active="$route.path" router background-color="#001529" text-color="#c0c4cc"
+      <el-menu :default-active="$route.path" router background-color="transparent" text-color="#c0c4cc"
                active-text-color="#409EFF" style="border-right: none">
         <el-menu-item v-for="item in menus" :key="item.path" :index="item.path">
           <el-icon><component :is="item.icon" /></el-icon>
-          <span>{{ item.title }}</span>
+          <span style="flex: 1">{{ item.title }}</span>
+          <el-badge v-if="showBadge(item)" :value="pendingBadge" :max="99" class="menu-badge" />
         </el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
       <el-header class="header">
-        <div class="header-title">{{ $route.meta.title || '' }}</div>
+        <div class="header-title">
+          <span class="crumb">首页</span>
+          <el-icon class="crumb-sep"><ArrowRight /></el-icon>
+          <span class="crumb current">{{ $route.meta.title || '' }}</span>
+        </div>
         <el-dropdown @command="onCommand">
           <span class="user-info">
             <el-avatar :size="32" style="background: #409EFF">{{ avatarText }}</el-avatar>
@@ -39,13 +50,15 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import request from '../api/request'
 import { useUserStore } from '../store/user'
 
 const router = useRouter()
 const store = useUserStore()
 const user = computed(() => store.user || {})
+const pendingBadge = ref(0)
 
 const roleName = computed(() => {
   const map = { ADMIN: '管理员', TEACHER: '教师', STUDENT: '学生' }
@@ -53,6 +66,21 @@ const roleName = computed(() => {
 })
 
 const avatarText = computed(() => (user.value.realName || user.value.username || '?').slice(0, 1))
+
+function showBadge(item) {
+  return store.role === 'STUDENT' && item.path === '/homework/list' && pendingBadge.value > 0
+}
+
+onMounted(async () => {
+  if (store.role === 'STUDENT') {
+    try {
+      const d = await request.get('/stats/dashboard')
+      pendingBadge.value = d.homeworkPending || 0
+    } catch (e) {
+      // 忽略角标加载失败
+    }
+  }
+})
 
 const menuDefs = {
   ADMIN: [
@@ -101,18 +129,19 @@ function onCommand(cmd) {
 
 <style scoped>
 .aside {
-  background: #001529;
+  background: linear-gradient(180deg, #001529 0%, #002140 60%, #001529 100%);
 }
 .logo {
   height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   color: #fff;
   font-size: 15px;
   font-weight: 600;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  letter-spacing: 1px;
 }
 .header {
   background: #fff;
@@ -122,8 +151,24 @@ function onCommand(cmd) {
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
 }
 .header-title {
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.crumb {
+  font-size: 15px;
+  color: #909399;
+}
+.crumb.current {
   font-weight: 600;
+  color: #303133;
+}
+.crumb-sep {
+  color: #c0c4cc;
+  font-size: 12px;
+}
+.menu-badge {
+  margin-left: 4px;
 }
 .user-info {
   display: flex;
