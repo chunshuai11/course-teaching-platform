@@ -61,10 +61,13 @@
             <span v-html="stripHtml(row.content).slice(0, 80)"></span>
           </template>
         </el-table-column>
-        <el-table-column label="提交时间" width="170">
+        <el-table-column label="提交时间" width="165">
+          <template #default="{ row }">{{ row.submitTime }}</template>
+        </el-table-column>
+        <el-table-column label="迟交" width="70" align="center">
           <template #default="{ row }">
-            <span>{{ row.submitTime }}</span>
-            <el-tag v-if="row.late" type="danger" size="small" style="margin-left: 4px">迟交</el-tag>
+            <el-tag v-if="row.late" type="danger" size="small">迟交</el-tag>
+            <span v-else style="color: #c0c4cc">-</span>
           </template>
         </el-table-column>
         <el-table-column label="得分" width="90">

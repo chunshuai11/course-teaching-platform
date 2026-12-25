@@ -13,10 +13,10 @@
           </el-select>
         </div>
         <el-menu :default-active="String(activeTypeId)" @select="onTypeSelect">
-          <el-menu-item v-for="t in types" :key="t.id" :index="String(t.id)">
-            <span style="flex: 1">{{ t.name }}</span>
-            <el-tag size="small" type="info" style="margin-right: 6px">{{ t.questionCount }}</el-tag>
-            <el-icon style="color: #909399" title="删除题型" @click.stop="removeType(t)"><Delete /></el-icon>
+          <el-menu-item v-for="t in types" :key="t.id" :index="String(t.id)" class="type-item">
+            <span class="type-name">{{ t.name }}</span>
+            <el-tag size="small" type="info" class="type-count">{{ t.questionCount }}</el-tag>
+            <el-icon class="type-del" title="删除题型" @click.stop="removeType(t)"><Delete /></el-icon>
           </el-menu-item>
         </el-menu>
         <el-empty v-if="courseId && !types.length" description="暂无题型" :image-size="60" />
@@ -321,5 +321,24 @@ onMounted(loadCourses)
 <style scoped>
 .course-picker {
   margin-bottom: 12px;
+}
+.type-item {
+  display: flex;
+  align-items: center;
+}
+.type-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 6px;
+}
+.type-count {
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+.type-del {
+  flex-shrink: 0;
+  color: #909399;
 }
 </style>

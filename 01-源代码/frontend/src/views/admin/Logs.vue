@@ -11,20 +11,18 @@
     </div>
 
     <el-table :data="list" stripe v-loading="loading">
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="createdAt" label="时间" width="170" />
-      <el-table-column prop="username" label="操作人" width="130">
+      <el-table-column prop="id" label="ID" width="70" align="center" />
+      <el-table-column prop="createdAt" label="操作时间" width="165" />
+      <el-table-column prop="username" label="操作人" width="120" show-overflow-tooltip />
+      <el-table-column label="角色" width="90" align="center">
         <template #default="{ row }">
-          <span>{{ row.username || '-' }}</span>
-          <el-tag size="small" style="margin-left: 6px">{{ roleName(row.role) }}</el-tag>
+          <el-tag size="small" :type="roleTag(row.role)">{{ roleName(row.role) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="module" label="模块" width="100" />
-      <el-table-column prop="action" label="操作" width="110" />
-      <el-table-column prop="detail" label="详情" min-width="260">
-        <template #default="{ row }"><span style="color: #606266">{{ row.detail || '-' }}</span></template>
-      </el-table-column>
-      <el-table-column prop="ip" label="IP" width="130" />
+      <el-table-column prop="module" label="模块" width="95" align="center" />
+      <el-table-column prop="action" label="操作" width="105" align="center" />
+      <el-table-column prop="detail" label="详情" min-width="240" show-overflow-tooltip />
+      <el-table-column prop="ip" label="IP" width="125" show-overflow-tooltip />
     </el-table>
     <el-pagination style="margin-top: 16px" background layout="total, prev, pager, next" :total="total"
                    :page-size="15" :current-page="page" @current-change="p => { page = p; load() }" />
@@ -43,7 +41,8 @@ const loading = ref(false)
 const module = ref('')
 const keyword = ref('')
 
-const roleName = r => ({ ADMIN: '管理员', TEACHER: '教师', STUDENT: '学生' }[r] || r || '')
+const roleName = r => ({ ADMIN: '管理员', TEACHER: '教师', STUDENT: '学生' }[r] || '-')
+const roleTag = r => ({ ADMIN: 'danger', TEACHER: 'primary', STUDENT: 'success' }[r] || 'info')
 
 async function load() {
   loading.value = true
