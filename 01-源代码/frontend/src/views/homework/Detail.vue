@@ -87,19 +87,14 @@
     <!-- 教师：批改列表 -->
     <div v-else class="page-card">
       <h3>提交情况（{{ data.submittedCount }}/{{ data.studentCount }}）</h3>
-      <div v-if="(data.unsubmitted || []).length" class="unsub-panel">
-        <div class="unsub-head">
-          <el-icon color="#E6A23C" :size="16"><WarningFilled /></el-icon>
-          <span class="unsub-title">未提交学生</span>
-          <span class="unsub-count">{{ data.unsubmitted.length }} 人</span>
-        </div>
-        <div class="unsub-chips">
-          <div v-for="u in data.unsubmitted" :key="u.studentId" class="unsub-chip">
-            <span class="chip-avatar" :style="{ background: chipColor(u.realName) }">{{ (u.realName || '?').slice(0, 1) }}</span>
-            <span class="chip-name">{{ u.realName }}</span>
-            <span class="chip-no">{{ u.studentNo }}</span>
-          </div>
-        </div>
+      <div v-if="(data.unsubmitted || []).length" class="unsub-link" @click="$router.push('/homework/unsubmitted/' + data.id)">
+        <el-icon color="#E6A23C" :size="16"><WarningFilled /></el-icon>
+        <span class="unsub-text">有 {{ data.unsubmitted.length }} 名学生尚未提交</span>
+        <span class="unsub-view">查看名单<el-icon><ArrowRight /></el-icon></span>
+      </div>
+      <div v-else class="unsub-link done">
+        <el-icon color="#67C23A" :size="16"><CircleCheck /></el-icon>
+        <span class="unsub-text">全班学生均已提交</span>
       </div>
       <el-table :data="data.submissions || []" stripe style="margin-top: 12px">
         <el-table-column prop="studentNo" label="学号" width="120" />
@@ -171,7 +166,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Paperclip, Document, Close, WarningFilled } from '@element-plus/icons-vue'
+import { Paperclip, Document, Close, WarningFilled, CircleCheck, ArrowRight } from '@element-plus/icons-vue'
 import request from '../../api/request'
 import RichEditor from '../../components/RichEditor.vue'
 import BackButton from '../../components/BackButton.vue'
@@ -187,15 +182,6 @@ const uploading = ref(false)
 const attachList = ref([])
 const gradeVisible = ref(false)
 const grading = reactive({ id: null, studentName: '', studentNo: '', submitTime: '', content: '', attachments: [], score: null, comment: '' })
-
-const CHIP_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4', '#FF9800', '#5C7CFA']
-
-function chipColor(name) {
-  const s = name || ''
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997
-  return CHIP_COLORS[h % CHIP_COLORS.length]
-}
 
 function fmtSize(size) {
   if (size == null) return ''
@@ -295,62 +281,38 @@ onMounted(load)
   border-radius: 4px;
   padding: 10px;
 }
-.unsub-panel {
+.unsub-link {
   margin-top: 12px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #f0e2c8;
-  border-radius: 10px;
-}
-.unsub-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  padding: 10px 16px;
+  border: 1px solid #f0e2c8;
+  border-radius: 8px;
+  background: #fffdf9;
+  cursor: pointer;
+  transition: all 0.15s;
 }
-.unsub-title {
+.unsub-link:hover {
+  border-color: #E6A23C;
+  background: #fdf6ec;
+}
+.unsub-link.done {
+  cursor: default;
+  border-color: #e1f3d8;
+  background: #f0f9eb;
+}
+.unsub-text {
   font-size: 14px;
-  font-weight: 600;
   color: #303133;
 }
-.unsub-count {
-  font-size: 12px;
-  color: #b88230;
-  background: #fdf6ec;
-  border-radius: 10px;
-  padding: 2px 10px;
-}
-.unsub-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.unsub-chip {
+.unsub-view {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 4px;
-  background: #f7f9fc;
-  border: 1px solid #e4e7ed;
-  border-radius: 20px;
-}
-.chip-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.chip-name {
+  gap: 2px;
   font-size: 13px;
-  color: #303133;
-}
-.chip-no {
-  font-size: 12px;
-  color: #909399;
+  color: #409EFF;
 }
 .attach-row {
   display: flex;

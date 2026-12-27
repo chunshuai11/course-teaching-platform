@@ -29,6 +29,7 @@ const routes = [
       // 作业
       { path: 'homework/list', name: 'homework-list', component: () => import('../views/homework/List.vue'), meta: { title: '作业管理' } },
       { path: 'homework/detail/:id', name: 'homework-detail', component: () => import('../views/homework/Detail.vue'), meta: { title: '作业详情' } },
+      { path: 'homework/unsubmitted/:id', name: 'homework-unsubmitted', component: () => import('../views/homework/Unsubmitted.vue'), meta: { title: '未提交名单', roles: ['ADMIN', 'TEACHER'] } },
 
       // 考试
       { path: 'exam/list', name: 'exam-list', component: () => import('../views/exam/List.vue'), meta: { title: '考试管理' } },
