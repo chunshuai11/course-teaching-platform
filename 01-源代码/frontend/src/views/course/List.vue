@@ -39,7 +39,7 @@
                          @click="toggleStatus(row)">{{ row.status === 'OPEN' ? '结课' : '开课' }}</el-button>
               <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
             </template>
-            <el-tag v-else-if="canManage" type="warning" size="small" effect="dark">非本人课程 · 只读</el-tag>
+            <el-tag v-else-if="canManage" type="warning" size="small" effect="dark">非本人课程</el-tag>
           </template>
         </el-table-column>
       </el-table>

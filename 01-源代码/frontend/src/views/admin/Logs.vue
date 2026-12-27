@@ -7,8 +7,6 @@
       <el-input v-model="keyword" placeholder="搜索操作人/动作/详情" clearable style="width: 240px" @keyup.enter="reload" />
       <el-button type="primary" @click="reload">查询</el-button>
       <el-button @click="reset">重置</el-button>
-      <div style="flex: 1" />
-      <span style="font-size: 12px; color: #909399">默认展示全部日志，设置筛选条件后点击"查询"生效</span>
     </div>
 
     <el-table :data="list" stripe v-loading="loading">
