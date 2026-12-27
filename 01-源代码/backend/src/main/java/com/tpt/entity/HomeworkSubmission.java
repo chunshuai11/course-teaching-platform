@@ -24,6 +24,9 @@ public class HomeworkSubmission {
 
     private String content;
 
+    /** 附件JSON [{"name":"","url":"","size":0}] */
+    private String attachments;
+
     private BigDecimal score;
 
     private String comment;

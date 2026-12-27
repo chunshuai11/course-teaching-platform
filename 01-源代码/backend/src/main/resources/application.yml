@@ -37,3 +37,4 @@ tpt:
     model: deepseek-chat
   judge:
     work-dir: ./judge-work
+  upload-dir: ./uploads

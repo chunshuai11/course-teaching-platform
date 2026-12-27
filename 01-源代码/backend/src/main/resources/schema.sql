@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS homework_submission (
   homework_id BIGINT NOT NULL,
   student_id BIGINT NOT NULL,
   content MEDIUMTEXT COMMENT '提交内容',
+  attachments TEXT COMMENT '附件JSON [{"name":"","url":"","size":0}]',
   score DECIMAL(5,1) DEFAULT NULL COMMENT '得分0-100',
   comment TEXT COMMENT '教师评语',
   submit_time DATETIME DEFAULT NULL,

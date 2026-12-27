@@ -8,6 +8,7 @@
       </el-select>
       <el-input v-model="query.keyword" placeholder="搜索用户名/姓名/学号" clearable style="width: 240px" @keyup.enter="load" />
       <el-button type="primary" @click="load">查询</el-button>
+      <el-button @click="reset">重置</el-button>
       <div style="flex: 1" />
       <el-button type="success" @click="openCreate">新增教师</el-button>
     </div>
@@ -92,6 +93,13 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function reset() {
+  query.role = ''
+  query.keyword = ''
+  query.page = 1
+  load()
 }
 
 function openCreate() {

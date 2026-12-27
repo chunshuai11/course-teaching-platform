@@ -19,27 +19,18 @@
       <h3 style="margin-bottom: 16px">{{ title }}</h3>
       <el-row :gutter="16">
         <el-col v-for="c in cards" :key="c.label" :span="6">
-          <div class="stat-card" :style="{ background: c.color }">
+          <div class="stat-card" :class="{ clickable: !!c.to }" :style="{ background: c.color }" @click="go(c)">
             <div class="stat-top">
               <div class="stat-num">{{ c.value }}</div>
               <el-icon :size="30" class="stat-icon"><component :is="c.icon" /></el-icon>
             </div>
-            <div class="stat-label">{{ c.label }}</div>
+            <div class="stat-label">
+              {{ c.label }}
+              <el-icon v-if="c.to" :size="12" style="vertical-align: -1px"><ArrowRight /></el-icon>
+            </div>
           </div>
         </el-col>
       </el-row>
-    </div>
-
-    <!-- 管理员：课程统计 -->
-    <div v-if="role === 'ADMIN'" class="page-card">
-      <h3 style="margin-bottom: 12px">课程资源统计</h3>
-      <el-table :data="data.courseStats || []" stripe>
-        <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="name" label="课程名称" />
-        <el-table-column prop="questionCount" label="题目数" width="100" />
-        <el-table-column prop="homeworkCount" label="作业数" width="100" />
-        <el-table-column prop="examCount" label="考试数" width="100" />
-      </el-table>
     </div>
 
     <!-- 教师：最近作业与待办 -->
@@ -77,9 +68,11 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import request from '../api/request'
 import { useUserStore } from '../store/user'
 
+const router = useRouter()
 const store = useUserStore()
 const role = computed(() => store.role)
 const userName = computed(() => (store.user && (store.user.realName || store.user.username)) || '')
@@ -108,43 +101,45 @@ const cards = computed(() => {
   const d = data.value
   if (role.value === 'ADMIN') {
     return [
-      { label: '教师数', value: d.teacherCount ?? 0, color: '#409EFF', icon: 'User' },
-      { label: '学生数', value: d.studentCount ?? 0, color: '#67C23A', icon: 'Avatar' },
-      { label: '课程数', value: d.courseCount ?? 0, color: '#E6A23C', icon: 'Notebook' },
-      { label: '班级数', value: d.classCount ?? 0, color: '#F56C6C', icon: 'School' },
-      { label: '题目数', value: d.questionCount ?? 0, color: '#909399', icon: 'Files' },
-      { label: '作业数', value: d.homeworkCount ?? 0, color: '#9C27B0', icon: 'EditPen' },
-      { label: '考试数', value: d.examCount ?? 0, color: '#00BCD4', icon: 'DocumentChecked' },
-      { label: 'AI会话数', value: d.aiSessionCount ?? 0, color: '#FF9800', icon: 'ChatDotRound' }
+      { label: '教师数', value: d.teacherCount ?? 0, color: '#409EFF', icon: 'User', to: '/admin/users' },
+      { label: '学生数', value: d.studentCount ?? 0, color: '#67C23A', icon: 'Avatar', to: '/admin/users' },
+      { label: '课程数', value: d.courseCount ?? 0, color: '#E6A23C', icon: 'Notebook', to: '/course/list' },
+      { label: '班级数', value: d.classCount ?? 0, color: '#F56C6C', icon: 'School', to: '/class/list' }
     ]
   }
   if (role.value === 'TEACHER') {
     return [
-      { label: '我的课程', value: d.courseCount ?? 0, color: '#409EFF', icon: 'Notebook' },
-      { label: '题库题目', value: d.questionCount ?? 0, color: '#67C23A', icon: 'Files' },
-      { label: '布置作业', value: d.homeworkCount ?? 0, color: '#E6A23C', icon: 'EditPen' },
-      { label: '组织考试', value: d.examCount ?? 0, color: '#F56C6C', icon: 'DocumentChecked' },
-      { label: '实验项目', value: d.experimentCount ?? 0, color: '#9C27B0', icon: 'Monitor' },
-      { label: '待批作业', value: d.pendingHomeworkCount ?? 0, color: '#FF9800', icon: 'Warning' },
-      { label: '待批试卷', value: d.pendingExamCount ?? 0, color: '#00BCD4', icon: 'Stamp' },
-      { label: '学生人数', value: d.studentCount ?? 0, color: '#909399', icon: 'Avatar' }
+      { label: '我的课程', value: d.courseCount ?? 0, color: '#409EFF', icon: 'Notebook', to: '/course/list' },
+      { label: '题库题目', value: d.questionCount ?? 0, color: '#67C23A', icon: 'Files', to: '/question/index' },
+      { label: '布置作业', value: d.homeworkCount ?? 0, color: '#E6A23C', icon: 'EditPen', to: '/homework/list' },
+      { label: '组织考试', value: d.examCount ?? 0, color: '#F56C6C', icon: 'DocumentChecked', to: '/exam/list' },
+      { label: '实验项目', value: d.experimentCount ?? 0, color: '#9C27B0', icon: 'Monitor', to: '/experiment/list' },
+      { label: '待批作业', value: d.pendingHomeworkCount ?? 0, color: '#FF9800', icon: 'Warning', to: '/homework/list' },
+      { label: '待批试卷', value: d.pendingExamCount ?? 0, color: '#00BCD4', icon: 'Stamp', to: '/exam/list' },
+      { label: '学生人数', value: d.studentCount ?? 0, color: '#909399', icon: 'Avatar', to: '/class/list' }
     ]
   }
   return [
-    { label: '课程数', value: d.courseCount ?? 0, color: '#409EFF', icon: 'Notebook' },
-    { label: '作业总数', value: d.homeworkTotal ?? 0, color: '#67C23A', icon: 'EditPen' },
-    { label: '待完成作业', value: d.homeworkPending ?? 0, color: '#E6A23C', icon: 'Clock' },
-    { label: '已完成作业', value: d.homeworkDone ?? 0, color: '#F56C6C', icon: 'CircleCheck' },
-    { label: '作业平均分', value: d.avgHomeworkScore ?? '-', color: '#9C27B0', icon: 'TrendCharts' },
-    { label: '实验通过数', value: (d.experimentPassCount ?? 0) + '/' + (d.experimentSubmitCount ?? 0), color: '#00BCD4', icon: 'Monitor' },
-    { label: 'AI会话数', value: d.aiSessionCount ?? 0, color: '#FF9800', icon: 'ChatDotRound' },
-    { label: '待截止作业', value: (d.upcomingHomework || []).length, color: '#909399', icon: 'AlarmClock' }
+    { label: '课程数', value: d.courseCount ?? 0, color: '#409EFF', icon: 'Notebook', to: '/course/list' },
+    { label: '作业总数', value: d.homeworkTotal ?? 0, color: '#67C23A', icon: 'EditPen', to: '/homework/list' },
+    { label: '待完成作业', value: d.homeworkPending ?? 0, color: '#E6A23C', icon: 'Clock', to: '/homework/list' },
+    { label: '已完成作业', value: d.homeworkDone ?? 0, color: '#F56C6C', icon: 'CircleCheck', to: '/homework/list' },
+    { label: '作业平均分', value: d.avgHomeworkScore ?? '-', color: '#9C27B0', icon: 'TrendCharts', to: '/homework/list' },
+    { label: '实验通过数', value: (d.experimentPassCount ?? 0) + '/' + (d.experimentSubmitCount ?? 0), color: '#00BCD4', icon: 'Monitor', to: '/experiment/list' },
+    { label: 'AI会话数', value: d.aiSessionCount ?? 0, color: '#FF9800', icon: 'ChatDotRound', to: '/ai/chat' },
+    { label: '待截止作业', value: (d.upcomingHomework || []).length, color: '#909399', icon: 'AlarmClock', to: '/homework/list' }
   ]
 })
 
 function totalPercent(row) {
   if (!row.totalCount) return 0
   return Math.round((row.submittedCount / row.totalCount) * 100)
+}
+
+function go(c) {
+  if (c.to) {
+    router.push(c.to)
+  }
 }
 
 onMounted(async () => {
@@ -174,10 +169,19 @@ onMounted(async () => {
   color: rgba(255, 255, 255, 0.9);
 }
 .stat-card {
-  border-radius: 8px;
+  border-radius: 10px;
   color: #fff;
   padding: 18px 20px;
   margin-bottom: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+.stat-card.clickable {
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.stat-card.clickable:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
 }
 .stat-top {
   display: flex;

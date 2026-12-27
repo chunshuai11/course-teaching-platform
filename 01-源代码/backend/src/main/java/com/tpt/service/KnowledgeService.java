@@ -39,6 +39,7 @@ public class KnowledgeService {
     private final QuestionMapper questionMapper;
     private final HomeworkMapper homeworkMapper;
     private final ExperimentMapper experimentMapper;
+    private final CourseService courseService;
 
     // ---------------- 章节 ----------------
 
@@ -64,6 +65,8 @@ public class KnowledgeService {
     }
 
     public Long saveChapter(Long id, Map<String, Object> body) {
+        Long courseId = Long.valueOf(String.valueOf(body.get("courseId")));
+        courseService.requireOwner(courseId);
         KnowledgeChapter c = id == null ? new KnowledgeChapter() : chapterMapper.selectById(id);
         if (c == null) {
             throw new BusinessException(404, "章节不存在");
@@ -86,6 +89,11 @@ public class KnowledgeService {
 
     @Transactional
     public void deleteChapter(Long id) {
+        KnowledgeChapter ch = chapterMapper.selectById(id);
+        if (ch == null) {
+            throw new BusinessException(404, "章节不存在");
+        }
+        courseService.requireOwner(ch.getCourseId());
         List<KnowledgePoint> points = pointMapper.selectList(new LambdaQueryWrapper<KnowledgePoint>()
                 .eq(KnowledgePoint::getChapterId, id));
         List<Long> kpIds = points.stream().map(KnowledgePoint::getId).collect(Collectors.toList());
@@ -127,6 +135,8 @@ public class KnowledgeService {
     }
 
     public Long savePoint(Long id, Map<String, Object> body) {
+        Long courseId = Long.valueOf(String.valueOf(body.get("courseId")));
+        courseService.requireOwner(courseId);
         KnowledgePoint p = id == null ? new KnowledgePoint() : pointMapper.selectById(id);
         if (p == null) {
             throw new BusinessException(404, "知识点不存在");
@@ -149,6 +159,11 @@ public class KnowledgeService {
     }
 
     public void deletePoint(Long id) {
+        KnowledgePoint p = pointMapper.selectById(id);
+        if (p == null) {
+            throw new BusinessException(404, "知识点不存在");
+        }
+        courseService.requireOwner(p.getCourseId());
         pointLinkMapper.delete(new LambdaQueryWrapper<PointLink>().eq(PointLink::getKpId, id));
         pointMapper.deleteById(id);
     }

@@ -48,7 +48,7 @@ public class ExamController {
         return Result.ok(examService.detail(id));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping
     public Result<Long> create(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         Long id = examService.save(null, body);
@@ -56,7 +56,7 @@ public class ExamController {
         return Result.ok(id);
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         examService.save(id, body);
@@ -64,7 +64,7 @@ public class ExamController {
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id, HttpServletRequest request) {
         examService.delete(id);
@@ -90,7 +90,7 @@ public class ExamController {
         return r;
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @GetMapping("/{id}/records")
     public Result<?> records(@PathVariable Long id) {
         return Result.ok(examService.records(id));
@@ -102,7 +102,7 @@ public class ExamController {
         return Result.ok(examService.recordDetail(recordId));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping("/record/{recordId}/grade")
     public Result<?> grade(@PathVariable Long recordId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         @SuppressWarnings("unchecked")
@@ -112,7 +112,7 @@ public class ExamController {
         return r;
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @GetMapping("/{id}/analysis")
     public Result<?> analysis(@PathVariable Long id) {
         return Result.ok(examService.analysis(id));

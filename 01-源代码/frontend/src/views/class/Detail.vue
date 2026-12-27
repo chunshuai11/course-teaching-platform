@@ -1,54 +1,71 @@
 <template>
   <div v-if="data.id">
     <BackButton fallback="/class/list" />
-    <div class="page-card">
-      <div class="head">
-        <div>
-          <h2>{{ data.name }}</h2>
-          <p class="sub">{{ data.grade || '-' }} ｜ {{ data.major || '-' }} ｜ 班主任：{{ data.headTeacherName || '-' }}
-            ｜ 成立时间：{{ (data.createdAt || '').slice(0, 10) }}</p>
+    <div class="banner">
+      <div class="banner-left">
+        <h2 class="banner-title">
+          {{ data.name }}
+          <el-tag effect="dark" size="small" style="vertical-align: 3px">{{ data.grade || '未分年级' }}</el-tag>
+        </h2>
+        <div class="banner-meta">
+          <span class="meta-item"><el-icon><School /></el-icon>专业：{{ data.major || '-' }}</span>
+          <span class="meta-item"><el-icon><User /></el-icon>班主任：{{ data.headTeacherName || '-' }}</span>
+          <span class="meta-item"><el-icon><Avatar /></el-icon>人数：{{ data.studentCount }} 人</span>
+          <span class="meta-item"><el-icon><Calendar /></el-icon>成立：{{ (data.createdAt || '').slice(0, 10) }}</span>
         </div>
-        <div v-if="canManage">
-          <el-button @click="openEdit">编辑班级</el-button>
-          <el-button type="primary" @click="importVisible = true">批量导入学生</el-button>
-          <el-button @click="addVisible = true">手动添加学生</el-button>
-          <el-button type="danger" plain @click="remove">删除班级</el-button>
-        </div>
+      </div>
+      <div v-if="canManage" class="banner-actions">
+        <el-button plain @click="openEdit">编辑班级</el-button>
+        <el-button plain @click="importVisible = true">批量导入学生</el-button>
+        <el-button plain @click="addVisible = true">手动添加学生</el-button>
+        <el-button plain type="danger" @click="remove">删除班级</el-button>
       </div>
     </div>
 
-    <el-row :gutter="16" style="margin: 0 16px">
-      <el-col :span="14">
-        <div class="page-card" style="margin: 0">
-          <h3>学生名单（{{ (data.students || []).length }}人）</h3>
-          <el-table :data="data.students || []" stripe style="margin-top: 10px">
-            <el-table-column prop="studentNo" label="学号" width="130" />
-            <el-table-column prop="realName" label="姓名" width="120" />
-            <el-table-column prop="username" label="用户名" width="130" />
-            <el-table-column prop="email" label="邮箱" />
-            <el-table-column label="状态" width="90">
+    <div class="page-card" style="margin: 16px 16px 0">
+      <el-tabs v-model="tab">
+        <el-tab-pane label="基本信息" name="info">
+          <el-descriptions :column="3" border style="margin-top: 8px">
+            <el-descriptions-item label="班级名称">{{ data.name }}</el-descriptions-item>
+            <el-descriptions-item label="年级">{{ data.grade || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="专业">{{ data.major || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="班主任">{{ data.headTeacherName || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="学生人数">{{ data.studentCount }} 人</el-descriptions-item>
+            <el-descriptions-item label="成立时间">{{ (data.createdAt || '').slice(0, 10) || '-' }}</el-descriptions-item>
+          </el-descriptions>
+        </el-tab-pane>
+        <el-tab-pane :label="`学生名单（${(data.students || []).length}）`" name="students">
+          <el-table :data="data.students || []" stripe empty-text="暂无学生">
+            <el-table-column type="index" label="#" width="60" align="center" />
+            <el-table-column prop="studentNo" label="学号" width="150" />
+            <el-table-column prop="realName" label="姓名" width="130" />
+            <el-table-column prop="username" label="用户名" width="140" />
+            <el-table-column prop="email" label="邮箱" min-width="180" />
+            <el-table-column label="状态" width="90" align="center">
               <template #default="{ row }">
-                <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '正常' : '禁用' }}</el-tag>
+                <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? '正常' : '禁用' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column v-if="canManage" label="操作" width="100" fixed="right">
+            <el-table-column v-if="canManage" label="操作" width="80" align="center">
               <template #default="{ row }">
-                <el-button size="small" type="danger" @click="removeStudent(row)">移除</el-button>
+                <el-button size="small" type="danger" link @click="removeStudent(row)">移除</el-button>
               </template>
             </el-table-column>
           </el-table>
-        </div>
-      </el-col>
-      <el-col :span="10">
-        <div class="page-card" style="margin: 0">
-          <h3>关联课程</h3>
-          <el-table :data="data.courses || []" size="small" style="margin-top: 10px">
-            <el-table-column prop="name" label="课程名称" />
-            <el-table-column prop="teacherName" label="授课教师" width="110" />
+        </el-tab-pane>
+        <el-tab-pane :label="`关联课程（${(data.courses || []).length}）`" name="courses">
+          <el-table :data="data.courses || []" size="small" empty-text="暂未关联课程">
+            <el-table-column prop="name" label="课程名称" min-width="180" />
+            <el-table-column prop="teacherName" label="授课教师" width="130" />
+            <el-table-column label="操作" width="90" align="center">
+              <template #default="{ row }">
+                <el-button size="small" type="primary" link @click="$router.push('/course/detail/' + row.id)">查看</el-button>
+              </template>
+            </el-table-column>
           </el-table>
-        </div>
-      </el-col>
-    </el-row>
+        </el-tab-pane>
+      </el-tabs>
+    </div>
 
     <!-- 编辑班级 -->
     <el-dialog v-model="editVisible" title="编辑班级" width="460px">
@@ -109,9 +126,11 @@ import { useUserStore } from '../../store/user'
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
-// 班级管理服务教师角色，管理员只读查看
-const canManage = computed(() => ['TEACHER'].includes(store.role))
+// 班级管理服务教师角色，且只有班主任可以管理自己的班级
+const canManage = computed(() => store.role === 'TEACHER'
+  && data.value.headTeacherId === store.user?.id)
 const data = ref({})
+const tab = ref('info')
 const addVisible = ref(false)
 const importVisible = ref(false)
 const importing = ref(false)
@@ -213,13 +232,38 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.head {
+.banner {
+  margin: 16px 16px 0;
+  padding: 22px 28px;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #3b7fe0 0%, #4a9eff 55%, #36cfc9 100%);
+  color: #fff;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }
-.sub {
-  color: #909399;
-  margin-top: 8px;
+.banner-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.banner-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.92);
+}
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.banner-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
 }
 </style>

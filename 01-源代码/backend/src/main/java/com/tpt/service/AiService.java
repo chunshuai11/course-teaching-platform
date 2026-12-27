@@ -352,9 +352,8 @@ public class AiService {
             if (np.length() >= 2 && normalizedMsg.contains(np)) {
                 score = Math.max(score, 0.65);
             }
-            if (StringUtils.isNotBlank(p.getDescription())) {
-                score = Math.max(score, dice(message, p.getName() + p.getDescription()) * 0.8);
-            }
+            // 名称+描述的三字词命中加成，覆盖"事务ACID"这类跨字段问法
+            score += 0.4 * threeGramBoost(message, p.getName() + " " + p.getDescription());
             if (score > bestScore) {
                 bestScore = score;
                 best = p;
@@ -393,12 +392,13 @@ public class AiService {
         double bestScore = 0;
         for (Question q : all) {
             double score = dice(message, plainText(q.getStem()));
+            score += 0.3 * threeGramBoost(message, plainText(q.getStem()));
             if (score > bestScore) {
                 bestScore = score;
                 best = q;
             }
         }
-        if (best != null && bestScore >= 0.3) {
+        if (best != null && bestScore >= 0.28) {
             StringBuilder sb = new StringBuilder();
             sb.append("💡 为你找到相关题目：\n\n");
             sb.append(plainText(best.getStem())).append("\n");
@@ -464,6 +464,24 @@ public class AiService {
             }
         }
         return 2.0 * common / (na.length() - 1 + nb.length() - 1);
+    }
+
+    /** 消息的三字词在文本中的命中率(0~1)，用于覆盖跨字段问法 */
+    private double threeGramBoost(String message, String text) {
+        String m = normalize(message);
+        String t = normalize(text);
+        if (m.length() < 3 || t.length() < 3) {
+            return 0;
+        }
+        int hits = 0;
+        int total = 0;
+        for (int i = 0; i + 3 <= m.length(); i++) {
+            total++;
+            if (t.contains(m.substring(i, i + 3))) {
+                hits++;
+            }
+        }
+        return total == 0 ? 0 : 1.0 * hits / total;
     }
 
     /** 归一化：去空白/标点/常见提问词 */

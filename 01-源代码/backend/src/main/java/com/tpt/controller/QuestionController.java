@@ -41,7 +41,7 @@ public class QuestionController {
         return Result.ok(questionService.typeList(courseId));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping("/type")
     public Result<Long> createType(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         Long id = questionService.saveType(null,
@@ -50,7 +50,7 @@ public class QuestionController {
         return Result.ok(id);
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PutMapping("/type/{id}")
     public Result<Void> updateType(@PathVariable Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         questionService.saveType(id, Long.valueOf(String.valueOf(body.get("courseId"))), body);
@@ -58,7 +58,7 @@ public class QuestionController {
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @DeleteMapping("/type/{id}")
     public Result<Void> deleteType(@PathVariable Long id, HttpServletRequest request) {
         questionService.deleteType(id);
@@ -85,7 +85,7 @@ public class QuestionController {
         return Result.ok(questionService.get(id));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping
     public Result<Long> create(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         Long id = questionService.save(null, body);
@@ -93,7 +93,7 @@ public class QuestionController {
         return Result.ok(id);
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         questionService.save(id, body);
@@ -101,7 +101,7 @@ public class QuestionController {
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id, HttpServletRequest request) {
         questionService.delete(id);
@@ -109,7 +109,7 @@ public class QuestionController {
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping("/batchDelete")
     public Result<Void> batchDelete(@RequestBody Map<String, List<Long>> body, HttpServletRequest request) {
         List<Long> ids = body.get("ids");

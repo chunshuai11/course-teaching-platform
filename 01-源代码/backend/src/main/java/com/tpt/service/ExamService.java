@@ -148,6 +148,8 @@ public class ExamService {
             m.put("status", st);
             Course c = courseMapper.selectById(e.getCourseId());
             m.put("courseName", c == null ? "" : c.getName());
+            m.put("mine", "TEACHER".equals(li.role) && c != null
+                    && c.getTeacherId() != null && c.getTeacherId().equals(li.id));
             List<Long> cids = classIdsOfExam(e.getId());
             List<String> classNames = new ArrayList<>();
             if (!cids.isEmpty()) {
@@ -223,6 +225,8 @@ public class ExamService {
         }
         e.setTitle(str(body.get("title")));
         e.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
+        // 只能在自己授课课程下组织考试
+        courseService.requireOwner(e.getCourseId());
         e.setDuration(body.get("duration") == null ? 60 : Integer.valueOf(String.valueOf(body.get("duration"))));
         e.setStartTime(body.get("startTime") == null ? null
                 : LocalDateTime.parse(String.valueOf(body.get("startTime")).replace(" ", "T")));
@@ -276,6 +280,11 @@ public class ExamService {
 
     @Transactional
     public void delete(Long id) {
+        Exam e = examMapper.selectById(id);
+        if (e == null) {
+            throw new BusinessException(404, "考试不存在");
+        }
+        courseService.requireOwner(e.getCourseId());
         examRecordMapper.delete(new LambdaQueryWrapper<ExamRecord>().eq(ExamRecord::getExamId, id));
         examQuestionMapper.delete(new LambdaQueryWrapper<ExamQuestion>().eq(ExamQuestion::getExamId, id));
         examClassMapper.delete(new LambdaQueryWrapper<ExamClass>().eq(ExamClass::getExamId, id));
@@ -440,6 +449,10 @@ public class ExamService {
         ExamRecord rec = examRecordMapper.selectById(recordId);
         if (rec == null) {
             throw new BusinessException(404, "考试记录不存在");
+        }
+        Exam e = examMapper.selectById(rec.getExamId());
+        if (e != null) {
+            courseService.requireOwner(e.getCourseId());
         }
         List<Map<String, Object>> answers = parseAnswers(rec.getAnswers());
         BigDecimal subjective = BigDecimal.ZERO;

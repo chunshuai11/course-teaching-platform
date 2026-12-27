@@ -39,14 +39,38 @@
           <el-descriptions-item label="教师评语" :span="2">{{ data.mySubmission.comment || '暂无评语' }}</el-descriptions-item>
         </el-descriptions>
         <h4>已提交内容</h4>
-        <div class="rich-html" style="margin-top: 8px" v-html="data.mySubmission.content" />
+        <div class="rich-html" style="margin-top: 8px" v-html="data.mySubmission.content || '<p style=\'color:#c0c4cc\'>（仅提交了附件）</p>'" />
+        <div v-if="(data.myAttachments || []).length" style="margin-top: 10px">
+          <h4>已提交附件</h4>
+          <div class="attach-list">
+            <div v-for="(f, i) in data.myAttachments" :key="i" class="attach-item">
+              <el-icon color="#409EFF"><Document /></el-icon>
+              <a :href="f.url" target="_blank" class="attach-name">{{ f.name }}</a>
+              <span class="attach-size">{{ fmtSize(f.size) }}</span>
+            </div>
+          </div>
+        </div>
       </template>
       <template v-else>
         <el-alert v-if="data.status === 'ENDED'" type="warning" :closable="false" title="作业已截止，你未提交该作业" />
         <el-alert v-else-if="data.status === 'NOT_STARTED'" type="info" :closable="false" title="作业尚未开始" />
         <template v-else>
           <RichEditor v-model="submitContent" style="margin: 12px 0" />
-          <el-button type="primary" :loading="submitting" @click="submit">提交作业</el-button>
+          <div class="attach-row">
+            <el-upload multiple :show-file-list="false" :http-request="doUpload" :disabled="uploading">
+              <el-button :icon="Paperclip" :loading="uploading">上传附件</el-button>
+            </el-upload>
+            <span class="attach-tip">支持多个附件，单个不超过20MB；附件与文字内容至少填写一项</span>
+          </div>
+          <div v-if="attachList.length" class="attach-list">
+            <div v-for="(f, i) in attachList" :key="i" class="attach-item">
+              <el-icon color="#409EFF"><Document /></el-icon>
+              <span class="attach-name">{{ f.name }}</span>
+              <span class="attach-size">{{ fmtSize(f.size) }}</span>
+              <el-icon class="attach-del" title="移除" @click="attachList.splice(i, 1)"><Close /></el-icon>
+            </div>
+          </div>
+          <el-button type="primary" :loading="submitting" style="margin-top: 14px" @click="submit">提交作业</el-button>
         </template>
       </template>
     </div>
@@ -99,7 +123,17 @@
         <el-descriptions-item label="提交时间">{{ grading.submitTime }}</el-descriptions-item>
       </el-descriptions>
       <h4 style="margin: 12px 0 8px">提交内容</h4>
-      <div class="rich-html grade-content" v-html="grading.content" />
+      <div class="rich-html grade-content" v-html="grading.content || '<p style=\'color:#c0c4cc\'>（仅提交了附件）</p>'" />
+      <div v-if="(grading.attachments || []).length" style="margin-top: 10px">
+        <h4>提交附件</h4>
+        <div class="attach-list">
+          <div v-for="(f, i) in grading.attachments" :key="i" class="attach-item">
+            <el-icon color="#409EFF"><Document /></el-icon>
+            <a :href="f.url" target="_blank" class="attach-name">{{ f.name }}</a>
+            <span class="attach-size">{{ fmtSize(f.size) }}</span>
+          </div>
+        </div>
+      </div>
       <el-form label-width="80px" style="margin-top: 16px">
         <el-form-item label="得分">
           <el-input-number v-model="grading.score" :min="0" :max="100" :precision="1" />
@@ -120,6 +154,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Paperclip, Document, Close } from '@element-plus/icons-vue'
 import request from '../../api/request'
 import RichEditor from '../../components/RichEditor.vue'
 import BackButton from '../../components/BackButton.vue'
@@ -131,8 +166,32 @@ const isStudent = computed(() => store.role === 'STUDENT')
 const data = ref({})
 const submitContent = ref('')
 const submitting = ref(false)
+const uploading = ref(false)
+const attachList = ref([])
 const gradeVisible = ref(false)
-const grading = reactive({ id: null, studentName: '', studentNo: '', submitTime: '', content: '', score: null, comment: '' })
+const grading = reactive({ id: null, studentName: '', studentNo: '', submitTime: '', content: '', attachments: [], score: null, comment: '' })
+
+function fmtSize(size) {
+  if (size == null) return ''
+  if (size < 1024) return size + ' B'
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB'
+  return (size / 1024 / 1024).toFixed(1) + ' MB'
+}
+
+async function doUpload({ file }) {
+  uploading.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await request.post('/file/upload', fd)
+    if (res && res.length) {
+      attachList.value.push(...res)
+      ElMessage.success('附件上传成功')
+    }
+  } finally {
+    uploading.value = false
+  }
+}
 
 const statusName = s => ({ NOT_STARTED: '未开始', IN_PROGRESS: '进行中', ENDED: '已截止' }[s] || s)
 const statusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDED: 'warning' }[s] || 'info')
@@ -147,13 +206,17 @@ async function load() {
 }
 
 async function submit() {
-  if (!submitContent.value || !stripHtml(submitContent.value).trim()) {
-    ElMessage.warning('请填写提交内容')
+  if (!stripHtml(submitContent.value).trim() && !attachList.value.length) {
+    ElMessage.warning('请填写提交内容或上传附件')
     return
   }
   submitting.value = true
   try {
-    await request.post('/homework/submit', { homeworkId: Number(route.params.id), content: submitContent.value })
+    await request.post('/homework/submit', {
+      homeworkId: Number(route.params.id),
+      content: submitContent.value,
+      attachments: attachList.value.length ? JSON.stringify(attachList.value) : null
+    })
     ElMessage.success('提交成功')
     load()
   } finally {
@@ -168,6 +231,7 @@ function openGrade(row) {
     studentNo: row.studentNo,
     submitTime: row.submitTime,
     content: row.content,
+    attachments: row.attachments || [],
     score: row.score,
     comment: row.comment || ''
   })
@@ -220,5 +284,47 @@ onMounted(load)
 }
 .unsub-tag {
   margin: 0 8px 6px 0;
+}
+.attach-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.attach-tip {
+  font-size: 12px;
+  color: #909399;
+}
+.attach-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.attach-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f5f7fa;
+  border-radius: 6px;
+  padding: 6px 10px;
+  max-width: 560px;
+}
+.attach-name {
+  color: #409EFF;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.attach-size {
+  font-size: 12px;
+  color: #909399;
+  flex-shrink: 0;
+}
+.attach-del {
+  cursor: pointer;
+  color: #909399;
+  flex-shrink: 0;
 }
 </style>

@@ -96,7 +96,8 @@
         <div class="page-card side-card">
           <h3 class="side-title"><el-icon><DataAnalysis /></el-icon> 资源统计</h3>
           <div class="stat-grid">
-            <div v-for="s in statItems" :key="s.label" class="stat-tile" :style="{ background: s.bg }">
+            <div v-for="s in statItems" :key="s.label" class="stat-tile" :class="{ clickable: !!s.to }"
+                 :style="{ background: s.bg }" @click="goStat(s)">
               <el-icon :size="22" :color="s.color"><component :is="s.icon" /></el-icon>
               <div>
                 <div class="stat-num">{{ s.value }}</div>
@@ -112,12 +113,13 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import request from '../../api/request'
 import BackButton from '../../components/BackButton.vue'
 import { useUserStore } from '../../store/user'
 
 const route = useRoute()
+const router = useRouter()
 const store = useUserStore()
 // 课程管理服务教师角色，管理员只读查看
 const canManage = computed(() => ['TEACHER'].includes(store.role))
@@ -134,15 +136,29 @@ const examStatusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDE
 
 const statItems = computed(() => {
   const s = data.value.stats || {}
-  return [
-    { label: '章节', value: s.chapterCount ?? 0, icon: 'Collection', color: '#409EFF', bg: '#ecf5ff' },
-    { label: '知识点', value: s.pointCount ?? 0, icon: 'Share', color: '#67C23A', bg: '#f0f9eb' },
-    { label: '题目', value: s.questionCount ?? 0, icon: 'Files', color: '#E6A23C', bg: '#fdf6ec' },
-    { label: '作业', value: s.homeworkCount ?? 0, icon: 'EditPen', color: '#F56C6C', bg: '#fef0f0' },
-    { label: '考试', value: s.examCount ?? 0, icon: 'DocumentChecked', color: '#9C27B0', bg: '#f4ebf9' },
-    { label: '实验', value: s.experimentCount ?? 0, icon: 'Monitor', color: '#00BCD4', bg: '#e8f8fb' }
+  const base = [
+    { label: '章节', value: s.chapterCount ?? 0, icon: 'Collection', color: '#409EFF', bg: '#ecf5ff', to: '/knowledge/index' },
+    { label: '知识点', value: s.pointCount ?? 0, icon: 'Share', color: '#67C23A', bg: '#f0f9eb', to: '/knowledge/index' },
+    { label: '题目', value: s.questionCount ?? 0, icon: 'Files', color: '#E6A23C', bg: '#fdf6ec', to: '/question/index' },
+    { label: '作业', value: s.homeworkCount ?? 0, icon: 'EditPen', color: '#F56C6C', bg: '#fef0f0', to: '/homework/list' },
+    { label: '考试', value: s.examCount ?? 0, icon: 'DocumentChecked', color: '#9C27B0', bg: '#f4ebf9', to: '/exam/list' },
+    { label: '实验', value: s.experimentCount ?? 0, icon: 'Monitor', color: '#00BCD4', bg: '#e8f8fb', to: '/experiment/list' }
   ]
+  // 学生无题库管理页；管理员全部只读，均不可跳转
+  if (isStudent.value) {
+    return base.map(x => (x.label === '题目' ? { ...x, to: '' } : x))
+  }
+  if (!canManage.value) {
+    return base.map(x => ({ ...x, to: '' }))
+  }
+  return base
 })
+
+function goStat(s) {
+  if (s.to && data.value.id) {
+    router.push(`${s.to}?courseId=${data.value.id}`)
+  }
+}
 
 onMounted(async () => {
   const courseId = route.params.id
@@ -219,6 +235,14 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.stat-tile.clickable {
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.stat-tile.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 .stat-num {
   font-size: 18px;

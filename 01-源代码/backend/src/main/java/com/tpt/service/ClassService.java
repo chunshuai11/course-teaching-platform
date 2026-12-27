@@ -81,6 +81,7 @@ public class ClassService {
             m.put("name", c.getName());
             m.put("grade", c.getGrade());
             m.put("major", c.getMajor());
+            m.put("headTeacherId", c.getHeadTeacherId());
             return m;
         }).collect(Collectors.toList());
     }
@@ -130,7 +131,25 @@ public class ClassService {
         return res;
     }
 
+    /** 校验当前教师是否为班主任(管理员放行)，否则拒绝管理 */
+    public void requireOwner(Long classId) {
+        com.tpt.common.LoginUser lu = com.tpt.common.UserContext.get();
+        if ("ADMIN".equals(lu.getRole())) {
+            return;
+        }
+        Clazz c = clazzMapper.selectById(classId);
+        if (c == null) {
+            throw new BusinessException(404, "班级不存在");
+        }
+        if (c.getHeadTeacherId() == null || !c.getHeadTeacherId().equals(lu.getId())) {
+            throw new BusinessException(403, "只有本班班主任可以管理该班级");
+        }
+    }
+
     public Long save(Long id, Map<String, Object> body) {
+        if (id != null) {
+            requireOwner(id);
+        }
         Clazz c = id == null ? new Clazz() : clazzMapper.selectById(id);
         if (c == null) {
             throw new BusinessException(404, "班级不存在");
@@ -150,6 +169,11 @@ public class ClassService {
         c.setMajor(str(body.get("major")));
         c.setHeadTeacherId(body.get("headTeacherId") == null ? null
                 : Long.valueOf(String.valueOf(body.get("headTeacherId"))));
+        // 教师创建的班级班主任为自己
+        com.tpt.common.LoginUser lu = com.tpt.common.UserContext.get();
+        if ("TEACHER".equals(lu.getRole())) {
+            c.setHeadTeacherId(lu.getId());
+        }
         if (c.getId() == null) {
             clazzMapper.insert(c);
         } else {
@@ -160,6 +184,7 @@ public class ClassService {
 
     @Transactional
     public void delete(Long id) {
+        requireOwner(id);
         if (clazzMapper.selectById(id) == null) {
             throw new BusinessException(404, "班级不存在");
         }
@@ -181,6 +206,7 @@ public class ClassService {
 
     /** 手动添加学生(按学号关联已有学生账号) */
     public void addStudent(Long classId, String studentNo) {
+        requireOwner(classId);
         if (clazzMapper.selectById(classId) == null) {
             throw new BusinessException(404, "班级不存在");
         }
@@ -205,6 +231,7 @@ public class ClassService {
     }
 
     public void removeStudent(Long classId, Long studentId) {
+        requireOwner(classId);
         classStudentMapper.delete(new LambdaQueryWrapper<ClassStudent>()
                 .eq(ClassStudent::getClassId, classId)
                 .eq(ClassStudent::getStudentId, studentId));
@@ -212,6 +239,7 @@ public class ClassService {
 
     /** 批量导入学生名单并建立学生账号 */
     public Map<String, Object> importStudents(Long classId, List<Map<String, String>> rows) {
+        requireOwner(classId);
         if (clazzMapper.selectById(classId) == null) {
             throw new BusinessException(404, "班级不存在");
         }

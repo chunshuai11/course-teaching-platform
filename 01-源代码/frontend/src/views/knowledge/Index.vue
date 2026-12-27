@@ -4,8 +4,9 @@
       <el-select v-model="courseId" placeholder="选择课程" style="width: 220px" @change="onCourseChange">
         <el-option v-for="c in courses" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
-      <el-input v-model="keyword" placeholder="搜索知识点" clearable style="width: 200px" @keyup.enter="loadPoints" />
+      <el-input v-model="keyword" placeholder="搜索知识点" clearable style="width: 200px" @keyup.enter="onSearch" />
       <el-button type="primary" @click="onSearch">搜索</el-button>
+      <el-button @click="resetSearch">重置</el-button>
     </div>
 
     <el-tabs v-model="tab">
@@ -124,11 +125,13 @@
 
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 import request from '../../api/request'
 import { useUserStore } from '../../store/user'
 
+const route = useRoute()
 const store = useUserStore()
 const canManage = computed(() => ['ADMIN', 'TEACHER'].includes(store.role))
 const courses = ref([])
@@ -153,10 +156,14 @@ function stripHtml(s) {
 
 async function loadCourses() {
   courses.value = await request.get('/course/all')
-  if (!courseId.value && courses.value.length) {
+  // 支持从课程详情跳转携带 courseId
+  const qc = Number(route.query.courseId)
+  if (qc && courses.value.some(c => c.id === qc)) {
+    courseId.value = qc
+  } else if (!courseId.value && courses.value.length) {
     courseId.value = courses.value[0].id
-    await refresh()
   }
+  await refresh()
 }
 
 async function onCourseChange() {
@@ -166,6 +173,11 @@ async function onCourseChange() {
 async function onSearch() {
   tab.value = 'points'
   await loadPoints()
+}
+
+function resetSearch() {
+  keyword.value = ''
+  loadPoints()
 }
 
 async function refresh() {

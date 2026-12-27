@@ -49,7 +49,7 @@ public class HomeworkController {
         return Result.ok(homeworkService.detail(id));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping
     public Result<Long> create(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         Long id = homeworkService.save(null, body);
@@ -57,7 +57,7 @@ public class HomeworkController {
         return Result.ok(id);
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         homeworkService.save(id, body);
@@ -65,7 +65,7 @@ public class HomeworkController {
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id, HttpServletRequest request) {
         homeworkService.delete(id);
@@ -77,12 +77,13 @@ public class HomeworkController {
     @PostMapping("/submit")
     public Result<Void> submit(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         homeworkService.submit(Long.valueOf(String.valueOf(body.get("homeworkId"))),
-                body.get("content") == null ? null : String.valueOf(body.get("content")));
+                body.get("content") == null ? null : String.valueOf(body.get("content")),
+                body.get("attachments") == null ? null : String.valueOf(body.get("attachments")));
         opLogService.record(request, "作业管理", "提交作业", "提交作业ID=" + body.get("homeworkId"));
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping("/grade")
     public Result<Void> grade(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         homeworkService.grade(Long.valueOf(String.valueOf(body.get("submissionId"))),

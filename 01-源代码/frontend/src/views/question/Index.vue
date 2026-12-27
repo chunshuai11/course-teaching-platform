@@ -32,6 +32,7 @@
             <el-option label="困难" :value="3" />
           </el-select>
           <el-button type="primary" @click="load">查询</el-button>
+          <el-button @click="resetQuery">重置</el-button>
           <div style="flex: 1" />
           <el-button type="success" @click="openQuestionDialog(null)">添加题目</el-button>
           <el-button type="danger" plain :disabled="!selection.length" @click="batchDelete">批量删除({{ selection.length }})</el-button>
@@ -132,8 +133,13 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
+import { useUserStore } from '../../store/user'
+
+const route = useRoute()
+const store = useUserStore()
 
 const courses = ref([])
 const types = ref([])
@@ -165,11 +171,19 @@ function stripHtml(s) {
 }
 
 async function loadCourses() {
-  courses.value = await request.get('/course/all')
-  if (!courseId.value && courses.value.length) {
+  const all = await request.get('/course/all')
+  // 教师只能管理自己授课的课程
+  courses.value = store.role === 'TEACHER'
+    ? all.filter(c => c.teacherId === store.user?.id)
+    : all
+  // 支持从课程详情跳转携带 courseId
+  const qc = Number(route.query.courseId)
+  if (qc && courses.value.some(c => c.id === qc)) {
+    courseId.value = qc
+  } else if (!courseId.value && courses.value.length) {
     courseId.value = courses.value[0].id
-    await loadTypes()
   }
+  await loadTypes()
 }
 
 async function loadTypes() {
@@ -210,6 +224,13 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function resetQuery() {
+  keyword.value = ''
+  difficulty.value = null
+  page.value = 1
+  load()
 }
 
 function openTypeDialog(t) {

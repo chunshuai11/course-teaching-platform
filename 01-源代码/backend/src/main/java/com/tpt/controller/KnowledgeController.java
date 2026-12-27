@@ -37,20 +37,20 @@ public class KnowledgeController {
         return Result.ok(knowledgeService.chapterList(courseId, keyword));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping("/chapter")
     public Result<Long> createChapter(@RequestBody Map<String, Object> body) {
         return Result.ok(knowledgeService.saveChapter(null, body));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PutMapping("/chapter/{id}")
     public Result<Void> updateChapter(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         knowledgeService.saveChapter(id, body);
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @DeleteMapping("/chapter/{id}")
     public Result<Void> deleteChapter(@PathVariable Long id) {
         knowledgeService.deleteChapter(id);
@@ -67,20 +67,20 @@ public class KnowledgeController {
         return Result.ok(knowledgeService.pointList(courseId, chapterId, keyword));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping("/point")
     public Result<Long> createPoint(@RequestBody Map<String, Object> body) {
         return Result.ok(knowledgeService.savePoint(null, body));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PutMapping("/point/{id}")
     public Result<Void> updatePoint(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         knowledgeService.savePoint(id, body);
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @DeleteMapping("/point/{id}")
     public Result<Void> deletePoint(@PathVariable Long id) {
         knowledgeService.deletePoint(id);

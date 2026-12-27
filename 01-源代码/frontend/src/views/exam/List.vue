@@ -10,6 +10,7 @@
         <el-option label="已结束" value="ENDED" />
       </el-select>
       <el-button type="primary" @click="load">查询</el-button>
+      <el-button @click="reset">重置</el-button>
       <el-button v-if="canManage" type="success" style="margin-left: auto" @click="openCreate">创建考试</el-button>
     </div>
 
@@ -43,8 +44,11 @@
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
           <template v-if="canManage">
-            <el-button size="small" type="primary" @click="$router.push('/exam/detail/' + row.id)">管理</el-button>
-            <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+            <template v-if="row.mine">
+              <el-button size="small" type="primary" @click="$router.push('/exam/detail/' + row.id)">管理</el-button>
+              <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+            </template>
+            <span v-else style="color: #c0c4cc; font-size: 12px">非本人课程</span>
           </template>
           <template v-else>
             <el-button v-if="row.myRecord && row.myRecord.finalScore != null" size="small" type="primary"
@@ -94,11 +98,12 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import { useUserStore } from '../../store/user'
 
+const route = useRoute()
 const store = useUserStore()
 const router = useRouter()
 const canManage = computed(() => ['ADMIN', 'TEACHER'].includes(store.role))
@@ -113,6 +118,13 @@ const form = reactive({ title: '', courseId: null, duration: 60, startTime: null
 
 const statusName = s => ({ NOT_STARTED: '未开始', IN_PROGRESS: '进行中', ENDED: '已结束' }[s] || s)
 const statusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDED: 'warning' }[s] || 'info')
+
+function reset() {
+  query.courseId = null
+  query.status = ''
+  query.page = 1
+  load()
+}
 
 async function load() {
   loading.value = true
@@ -149,9 +161,15 @@ async function remove(row) {
 }
 
 onMounted(async () => {
+  const qc = Number(route.query.courseId)
+  if (qc) query.courseId = qc
   load()
   const [cs, cl] = await Promise.all([request.get('/course/all'), request.get('/class/all')])
-  courses.value = cs
-  classes.value = cl
+  courses.value = store.role === 'TEACHER'
+    ? cs.filter(c => c.teacherId === store.user?.id)
+    : cs
+  classes.value = store.role === 'TEACHER'
+    ? cl.filter(c => c.headTeacherId === store.user?.id)
+    : cl
 })
 </script>

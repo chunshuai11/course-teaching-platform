@@ -5,6 +5,7 @@
         <el-option v-for="c in courses" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
       <el-button type="primary" @click="load">查询</el-button>
+      <el-button @click="reset">重置</el-button>
       <el-button v-if="canManage" type="success" style="margin-left: auto" @click="openEdit(null)">创建实验</el-button>
     </div>
 
@@ -27,8 +28,11 @@
           <el-button size="small" type="primary" @click="$router.push('/experiment/detail/' + row.id)">
             {{ isStudent ? '开始实验' : '查看' }}</el-button>
           <template v-if="canManage">
-            <el-button size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+            <template v-if="row.mine">
+              <el-button size="small" @click="openEdit(row)">编辑</el-button>
+              <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+            </template>
+            <span v-else style="color: #c0c4cc; font-size: 12px">非本人课程</span>
           </template>
         </template>
       </el-table-column>
@@ -73,11 +77,13 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import RichEditor from '../../components/RichEditor.vue'
 import { useUserStore } from '../../store/user'
 
+const route = useRoute()
 const store = useUserStore()
 const canManage = computed(() => ['ADMIN', 'TEACHER'].includes(store.role))
 const isStudent = computed(() => store.role === 'STUDENT')
@@ -99,6 +105,12 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function reset() {
+  query.courseId = null
+  query.page = 1
+  load()
 }
 
 async function onCourseChange() {
@@ -145,8 +157,13 @@ async function remove(row) {
 }
 
 onMounted(async () => {
+  const qc = Number(route.query.courseId)
+  if (qc) query.courseId = qc
   load()
-  courses.value = await request.get('/course/all')
+  const cs = await request.get('/course/all')
+  courses.value = store.role === 'TEACHER'
+    ? cs.filter(c => c.teacherId === store.user?.id)
+    : cs
 })
 </script>
 

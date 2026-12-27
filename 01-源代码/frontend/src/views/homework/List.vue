@@ -13,6 +13,7 @@
         <el-option label="已截止" value="ENDED" />
       </el-select>
       <el-button type="primary" @click="load">查询</el-button>
+      <el-button @click="reset">重置</el-button>
       <el-button v-if="canManage" type="success" style="margin-left: auto" @click="openEdit(null)">布置作业</el-button>
     </div>
 
@@ -45,8 +46,11 @@
           <el-button size="small" type="primary" @click="$router.push('/homework/detail/' + row.id)">
             {{ canManage ? '查看/批改' : '查看/提交' }}</el-button>
           <template v-if="canManage">
-            <el-button size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+            <template v-if="row.mine">
+              <el-button size="small" @click="openEdit(row)">编辑</el-button>
+              <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+            </template>
+            <span v-else style="color: #c0c4cc; font-size: 12px">非本人课程</span>
           </template>
         </template>
       </el-table-column>
@@ -104,11 +108,13 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import RichEditor from '../../components/RichEditor.vue'
 import { useUserStore } from '../../store/user'
 
+const route = useRoute()
 const store = useUserStore()
 const canManage = computed(() => ['ADMIN', 'TEACHER'].includes(store.role))
 const list = ref([])
@@ -127,6 +133,14 @@ const statusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDED: '
 function percent(row) {
   if (!row.totalCount) return 0
   return Math.round((row.submittedCount / row.totalCount) * 100)
+}
+
+function reset() {
+  query.courseId = null
+  query.classId = null
+  query.status = ''
+  query.page = 1
+  load()
 }
 
 async function load() {
@@ -187,9 +201,15 @@ async function remove(row) {
 }
 
 onMounted(async () => {
+  const qc = Number(route.query.courseId)
+  if (qc) query.courseId = qc
   load()
   const [cs, cl] = await Promise.all([request.get('/course/all'), request.get('/class/all')])
-  courses.value = cs
-  classes.value = cl
+  courses.value = store.role === 'TEACHER'
+    ? cs.filter(c => c.teacherId === store.user?.id)
+    : cs
+  classes.value = store.role === 'TEACHER'
+    ? cl.filter(c => c.headTeacherId === store.user?.id)
+    : cl
 })
 </script>

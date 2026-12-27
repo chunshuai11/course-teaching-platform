@@ -47,6 +47,7 @@ public class ExperimentService {
     private final KnowledgePointMapper pointMapper;
     private final UserMapper userMapper;
     private final JudgeService judgeService;
+    private final CourseService courseService;
 
     public Map<String, Object> page(Long courseId, long page, long size) {
         LambdaQueryWrapper<Experiment> qw = new LambdaQueryWrapper<>();
@@ -56,6 +57,7 @@ public class ExperimentService {
         qw.orderByDesc(Experiment::getCreatedAt);
         Page<Experiment> p = experimentMapper.selectPage(new Page<>(page, size), qw);
         Long studentId = "STUDENT".equals(UserContext.get().getRole()) ? UserContext.userId() : null;
+        Long teacherId = "TEACHER".equals(UserContext.get().getRole()) ? UserContext.userId() : null;
         List<Map<String, Object>> list = new ArrayList<>();
         for (Experiment e : p.getRecords()) {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -67,6 +69,8 @@ public class ExperimentService {
             m.put("createdAt", e.getCreatedAt());
             Course c = courseMapper.selectById(e.getCourseId());
             m.put("courseName", c == null ? "" : c.getName());
+            m.put("mine", teacherId != null && c != null
+                    && c.getTeacherId() != null && c.getTeacherId().equals(teacherId));
             Long submitCount = submissionMapper.selectCount(new LambdaQueryWrapper<ExperimentSubmission>()
                     .eq(ExperimentSubmission::getExperimentId, e.getId()));
             m.put("submitCount", submitCount);
@@ -159,6 +163,7 @@ public class ExperimentService {
         e.setTitle(str(body.get("title")));
         e.setDescription(str(body.get("description")));
         e.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
+        courseService.requireOwner(e.getCourseId());
         e.setLanguage(StringUtils.defaultIfBlank(str(body.get("language")), "java"));
         e.setStarterCode(str(body.get("starterCode")));
         e.setTestCases(str(body.get("testCases")));
@@ -179,6 +184,11 @@ public class ExperimentService {
 
     @Transactional
     public void delete(Long id) {
+        Experiment e = experimentMapper.selectById(id);
+        if (e == null) {
+            throw new BusinessException(404, "实验不存在");
+        }
+        courseService.requireOwner(e.getCourseId());
         submissionMapper.delete(new LambdaQueryWrapper<ExperimentSubmission>()
                 .eq(ExperimentSubmission::getExperimentId, id));
         pointLinkMapper.delete(new LambdaQueryWrapper<PointLink>()

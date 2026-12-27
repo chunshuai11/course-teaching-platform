@@ -34,6 +34,7 @@ public class QuestionService {
     private final QuestionTypeMapper questionTypeMapper;
     private final PointLinkMapper pointLinkMapper;
     private final ExamQuestionMapper examQuestionMapper;
+    private final CourseService courseService;
 
     // ---------------- 题型 ----------------
 
@@ -54,6 +55,7 @@ public class QuestionService {
     }
 
     public Long saveType(Long id, Long courseId, Map<String, Object> body) {
+        courseService.requireOwner(courseId);
         String name = str(body.get("name"));
         if (StringUtils.isBlank(name)) {
             throw new BusinessException(400, "题型名称不能为空");
@@ -81,6 +83,10 @@ public class QuestionService {
     }
 
     public void deleteType(Long id) {
+        QuestionType t = questionTypeMapper.selectById(id);
+        if (t != null) {
+            courseService.requireOwner(t.getCourseId());
+        }
         Long count = questionMapper.selectCount(new LambdaQueryWrapper<Question>().eq(Question::getTypeId, id));
         if (count > 0) {
             throw new BusinessException(400, "该题型下还有 " + count + " 道题目，请先删除题目");
@@ -141,6 +147,7 @@ public class QuestionService {
             throw new BusinessException(404, "题目不存在");
         }
         q.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
+        courseService.requireOwner(q.getCourseId());
         q.setTypeId(Long.valueOf(String.valueOf(body.get("typeId"))));
         q.setStem(str(body.get("stem")));
         q.setOptions(str(body.get("options")));
@@ -162,6 +169,11 @@ public class QuestionService {
 
     @Transactional
     public void delete(Long id) {
+        Question q = questionMapper.selectById(id);
+        if (q == null) {
+            throw new BusinessException(404, "题目不存在");
+        }
+        courseService.requireOwner(q.getCourseId());
         Long used = examQuestionMapper.selectCount(new LambdaQueryWrapper<com.tpt.entity.ExamQuestion>()
                 .eq(com.tpt.entity.ExamQuestion::getQuestionId, id));
         if (used > 0) {

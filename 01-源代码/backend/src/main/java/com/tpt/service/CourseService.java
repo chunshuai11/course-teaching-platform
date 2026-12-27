@@ -161,6 +161,9 @@ public class CourseService {
     }
 
     public Long save(Long id, Map<String, Object> body) {
+        if (id != null) {
+            requireOwner(id);
+        }
         Course c = id == null ? new Course() : courseMapper.selectById(id);
         if (c == null) {
             throw new BusinessException(404, "课程不存在");
@@ -173,6 +176,11 @@ public class CourseService {
         c.setStatus(StringUtils.defaultIfBlank(str(body.get("status")), "OPEN"));
         if (c.getName() == null || c.getName().trim().isEmpty()) {
             throw new BusinessException(400, "课程名称不能为空");
+        }
+        // 教师创建的课程归属自己
+        LoginUserHolder holder = new LoginUserHolder();
+        if ("TEACHER".equals(holder.role)) {
+            c.setTeacherId(holder.id);
         }
         if (c.getId() == null) {
             courseMapper.insert(c);
@@ -195,6 +203,7 @@ public class CourseService {
     }
 
     public void updateStatus(Long id, String status) {
+        requireOwner(id);
         Course c = courseMapper.selectById(id);
         if (c == null) {
             throw new BusinessException(404, "课程不存在");
@@ -205,6 +214,7 @@ public class CourseService {
 
     @Transactional
     public void delete(Long id) {
+        requireOwner(id);
         Course c = courseMapper.selectById(id);
         if (c == null) {
             throw new BusinessException(404, "课程不存在");
@@ -275,6 +285,21 @@ public class CourseService {
         return courseClassMapper.selectCount(new LambdaQueryWrapper<CourseClass>()
                 .eq(CourseClass::getCourseId, courseId)
                 .in(CourseClass::getClassId, myClassIds)) > 0;
+    }
+
+    /** 校验当前教师是否为课程授课教师(管理员放行)，否则拒绝管理 */
+    public void requireOwner(Long courseId) {
+        LoginUserHolder holder = new LoginUserHolder();
+        if ("ADMIN".equals(holder.role)) {
+            return;
+        }
+        Course c = courseMapper.selectById(courseId);
+        if (c == null) {
+            throw new BusinessException(404, "课程不存在");
+        }
+        if (c.getTeacherId() == null || !c.getTeacherId().equals(holder.id)) {
+            throw new BusinessException(403, "只有本课程的授课教师可以管理该课程");
+        }
     }
 
     private Map<Long, User> userServiceMap(List<Long> ids) {

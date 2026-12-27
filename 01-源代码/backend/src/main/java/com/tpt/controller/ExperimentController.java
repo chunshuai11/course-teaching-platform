@@ -46,7 +46,7 @@ public class ExperimentController {
         return Result.ok(experimentService.detail(id));
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PostMapping
     public Result<Long> create(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         Long id = experimentService.save(null, body);
@@ -54,7 +54,7 @@ public class ExperimentController {
         return Result.ok(id);
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         experimentService.save(id, body);
@@ -62,7 +62,7 @@ public class ExperimentController {
         return Result.ok();
     }
 
-    @RequireRole({"ADMIN", "TEACHER"})
+    @RequireRole("TEACHER")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id, HttpServletRequest request) {
         experimentService.delete(id);

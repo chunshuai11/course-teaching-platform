@@ -8,6 +8,7 @@
           <el-option label="已结课" value="CLOSED" />
         </el-select>
         <el-button type="primary" @click="load">查询</el-button>
+        <el-button @click="reset">重置</el-button>
         <div style="flex: 1" />
         <el-button v-if="canManage" type="success" @click="$router.push('/course/edit')">创建课程</el-button>
       </div>
@@ -32,12 +33,13 @@
         <el-table-column label="操作" width="300" fixed="right">
           <template #default="{ row }">
             <el-button size="small" type="primary" @click="$router.push('/course/detail/' + row.id)">详情</el-button>
-            <template v-if="canManage">
+            <template v-if="canEditRow(row)">
               <el-button size="small" @click="$router.push('/course/edit/' + row.id)">编辑</el-button>
               <el-button size="small" :type="row.status === 'OPEN' ? 'warning' : 'success'"
                          @click="toggleStatus(row)">{{ row.status === 'OPEN' ? '结课' : '开课' }}</el-button>
               <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
             </template>
+            <span v-else-if="canManage" style="color: #c0c4cc; font-size: 12px">非本人课程</span>
           </template>
         </el-table-column>
       </el-table>
@@ -55,6 +57,10 @@ import { useUserStore } from '../../store/user'
 const store = useUserStore()
 // 课程管理服务教师角色，管理员只读查看
 const canManage = computed(() => ['TEACHER'].includes(store.role))
+
+function canEditRow(row) {
+  return canManage.value && row.teacherId === store.user?.id
+}
 const list = ref([])
 const loading = ref(false)
 const keyword = ref('')
@@ -73,6 +79,12 @@ const AVATAR_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#
 
 function firstChar(name) {
   return (name || '?').trim().slice(0, 1)
+}
+
+function reset() {
+  keyword.value = ''
+  status.value = ''
+  load()
 }
 
 function avatarColor(name) {

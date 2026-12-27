@@ -51,6 +51,7 @@ public class HomeworkService {
     private final PointLinkMapper pointLinkMapper;
     private final KnowledgePointMapper pointMapper;
     private final ClassService classService;
+    private final CourseService courseService;
 
     /** 计算作业状态: NOT_STARTED / IN_PROGRESS / ENDED */
     public static String statusOf(Homework h, LocalDateTime now) {
@@ -138,6 +139,7 @@ public class HomeworkService {
                     .eq(HomeworkSubmission::getHomeworkId, id)
                     .eq(HomeworkSubmission::getStudentId, li.id));
             res.put("mySubmission", my);
+            res.put("myAttachments", attachmentList(my == null ? null : my.getAttachments()));
         } else {
             List<Long> studentIds = classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
                             .eq(ClassStudent::getClassId, h.getClassId()))
@@ -162,6 +164,7 @@ public class HomeworkService {
                 sm.put("comment", s.getComment());
                 sm.put("submitTime", s.getSubmitTime());
                 sm.put("gradeTime", s.getGradeTime());
+                sm.put("attachments", attachmentList(s.getAttachments()));
                 sm.put("late", h.getDeadline() != null && s.getSubmitTime() != null
                         && s.getSubmitTime().isAfter(h.getDeadline()));
                 submissions.add(sm);
@@ -202,6 +205,8 @@ public class HomeworkService {
         h.setContent(str(body.get("content")));
         h.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
         h.setClassId(Long.valueOf(String.valueOf(body.get("classId"))));
+        // 只能布置在自己授课课程下
+        courseService.requireOwner(h.getCourseId());
         h.setStartTime(body.get("startTime") == null ? null
                 : LocalDateTime.parse(String.valueOf(body.get("startTime")).replace(" ", "T")));
         h.setDeadline(body.get("deadline") == null ? null
@@ -224,6 +229,11 @@ public class HomeworkService {
 
     @Transactional
     public void delete(Long id) {
+        Homework h = homeworkMapper.selectById(id);
+        if (h == null) {
+            throw new BusinessException(404, "作业不存在");
+        }
+        courseService.requireOwner(h.getCourseId());
         submissionMapper.delete(new LambdaQueryWrapper<HomeworkSubmission>()
                 .eq(HomeworkSubmission::getHomeworkId, id));
         pointLinkMapper.delete(new LambdaQueryWrapper<PointLink>()
@@ -232,7 +242,7 @@ public class HomeworkService {
     }
 
     /** 学生提交作业 */
-    public void submit(Long homeworkId, String content) {
+    public void submit(Long homeworkId, String content, String attachments) {
         Homework h = homeworkMapper.selectById(homeworkId);
         if (h == null) {
             throw new BusinessException(404, "作业不存在");
@@ -245,9 +255,10 @@ public class HomeworkService {
         if (h.getDeadline() != null && LocalDateTime.now().isAfter(h.getDeadline())) {
             throw new BusinessException(400, "作业已截止，无法提交");
         }
-        if (StringUtils.isBlank(content)) {
+        if (StringUtils.isBlank(content) && StringUtils.isBlank(attachments)) {
             throw new BusinessException(400, "提交内容不能为空");
         }
+        String attJson = parseAttachmentsJson(attachments);
         HomeworkSubmission s = submissionMapper.selectOne(new LambdaQueryWrapper<HomeworkSubmission>()
                 .eq(HomeworkSubmission::getHomeworkId, homeworkId)
                 .eq(HomeworkSubmission::getStudentId, studentId));
@@ -256,6 +267,7 @@ public class HomeworkService {
             s.setHomeworkId(homeworkId);
             s.setStudentId(studentId);
             s.setContent(content);
+            s.setAttachments(attJson);
             s.setSubmitTime(LocalDateTime.now());
             submissionMapper.insert(s);
         } else {
@@ -264,6 +276,7 @@ public class HomeworkService {
             submissionMapper.update(null, new LambdaUpdateWrapper<HomeworkSubmission>()
                     .eq(HomeworkSubmission::getId, s.getId())
                     .set(HomeworkSubmission::getContent, content)
+                    .set(HomeworkSubmission::getAttachments, attJson)
                     .set(HomeworkSubmission::getSubmitTime, LocalDateTime.now())
                     .set(HomeworkSubmission::getScore, null)
                     .set(HomeworkSubmission::getComment, null)
@@ -271,11 +284,49 @@ public class HomeworkService {
         }
     }
 
+    /** 校验并规范化附件JSON */
+    private String parseAttachmentsJson(String attachments) {
+        if (StringUtils.isBlank(attachments)) {
+            return null;
+        }
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            return mapper.writeValueAsString(mapper.readValue(attachments, java.util.List.class));
+        } catch (Exception e) {
+            throw new BusinessException(400, "附件数据格式错误");
+        }
+    }
+
+    /** 解析附件JSON为列表 */
+    private List<Map<String, Object>> attachmentList(String attachmentsJson) {
+        List<Map<String, Object>> res = new ArrayList<>();
+        if (StringUtils.isBlank(attachmentsJson)) {
+            return res;
+        }
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            List<?> list = mapper.readValue(attachmentsJson, List.class);
+            for (Object o : list) {
+                if (o instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> m = (Map<String, Object>) o;
+                    res.add(m);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return res;
+    }
+
     /** 教师批改作业 */
     public void grade(Long submissionId, BigDecimal score, String comment) {
         HomeworkSubmission s = submissionMapper.selectById(submissionId);
         if (s == null) {
             throw new BusinessException(404, "提交记录不存在");
+        }
+        Homework h = homeworkMapper.selectById(s.getHomeworkId());
+        if (h != null) {
+            courseService.requireOwner(h.getCourseId());
         }
         if (score != null && (score.compareTo(BigDecimal.ZERO) < 0 || score.compareTo(BigDecimal.valueOf(100)) > 0)) {
             throw new BusinessException(400, "分数应在0-100之间");
@@ -316,6 +367,8 @@ public class HomeworkService {
         Clazz clazz = clazzMapper.selectById(h.getClassId());
         m.put("courseName", course == null ? "" : course.getName());
         m.put("className", clazz == null ? "" : clazz.getName());
+        m.put("mine", "TEACHER".equals(li.role) && course != null
+                && course.getTeacherId() != null && course.getTeacherId().equals(li.id));
         Long total = classStudentMapper.selectCount(new LambdaQueryWrapper<ClassStudent>()
                 .eq(ClassStudent::getClassId, h.getClassId()));
         Long submitted = submissionMapper.selectCount(new LambdaQueryWrapper<HomeworkSubmission>()
