@@ -11,7 +11,7 @@
             {{ data.courseName }} ｜ {{ data.className }} ｜ 截止时间：{{ data.deadline || '-' }}
           </p>
         </div>
-        <div v-if="isStudent && myCanSubmit">
+        <div v-if="isStudent">
           <el-button type="primary" size="small" @click="$router.push('/ai/chat?analyze=' + data.id)">AI解析本作业</el-button>
         </div>
       </div>
@@ -29,6 +29,7 @@
     <!-- 学生：我的提交 -->
     <div v-if="isStudent" class="page-card">
       <h3>我的提交</h3>
+      <!-- 已提交内容(若有) -->
       <template v-if="data.mySubmission">
         <el-descriptions :column="2" style="margin: 12px 0">
           <el-descriptions-item label="提交时间">{{ data.mySubmission.submitTime }}</el-descriptions-item>
@@ -51,27 +52,35 @@
           </div>
         </div>
       </template>
-      <template v-else>
-        <el-alert v-if="data.status === 'ENDED'" type="warning" :closable="false" title="作业已截止，你未提交该作业" />
-        <el-alert v-else-if="data.status === 'NOT_STARTED'" type="info" :closable="false" title="作业尚未开始" />
-        <template v-else>
-          <RichEditor v-model="submitContent" style="margin: 12px 0" />
-          <div class="attach-row">
-            <el-upload multiple :show-file-list="false" :http-request="doUpload" :disabled="uploading">
-              <el-button :icon="Paperclip" :loading="uploading">上传附件</el-button>
-            </el-upload>
-            <span class="attach-tip">支持多个附件，单个不超过20MB；附件与文字内容至少填写一项</span>
+
+      <!-- 未开始 -->
+      <el-alert v-if="data.status === 'NOT_STARTED'" type="info" :closable="false" title="作业尚未开始，开始后可在下方填写提交" style="margin-top: 12px" />
+      <!-- 已截止且未提交 -->
+      <el-alert v-else-if="data.status === 'ENDED' && !data.mySubmission" type="warning" :closable="false" title="作业已截止，你未提交该作业" style="margin-top: 12px" />
+
+      <!-- 进行中：始终可以提交/重新提交 -->
+      <template v-if="data.status === 'IN_PROGRESS'">
+        <el-divider content-position="left">{{ data.mySubmission ? '重新提交' : '填写作业' }}</el-divider>
+        <RichEditor v-model="submitContent" />
+        <div class="attach-row" style="margin-top: 12px">
+          <el-upload multiple :show-file-list="false" :http-request="doUpload" :disabled="uploading">
+            <el-button :icon="Paperclip" :loading="uploading">上传附件</el-button>
+          </el-upload>
+          <span class="attach-tip">支持多个附件，单个不超过20MB；附件与文字内容至少填写一项</span>
+        </div>
+        <div v-if="attachList.length" class="attach-list">
+          <div v-for="(f, i) in attachList" :key="i" class="attach-item">
+            <el-icon color="#409EFF"><Document /></el-icon>
+            <span class="attach-name">{{ f.name }}</span>
+            <span class="attach-size">{{ fmtSize(f.size) }}</span>
+            <el-icon class="attach-del" title="移除" @click="attachList.splice(i, 1)"><Close /></el-icon>
           </div>
-          <div v-if="attachList.length" class="attach-list">
-            <div v-for="(f, i) in attachList" :key="i" class="attach-item">
-              <el-icon color="#409EFF"><Document /></el-icon>
-              <span class="attach-name">{{ f.name }}</span>
-              <span class="attach-size">{{ fmtSize(f.size) }}</span>
-              <el-icon class="attach-del" title="移除" @click="attachList.splice(i, 1)"><Close /></el-icon>
-            </div>
-          </div>
-          <el-button type="primary" :loading="submitting" style="margin-top: 14px" @click="submit">提交作业</el-button>
-        </template>
+        </div>
+        <div style="margin-top: 14px; display: flex; align-items: center; gap: 12px">
+          <el-button type="primary" :loading="submitting" @click="submit">
+            {{ data.mySubmission ? '重新提交' : '提交作业' }}</el-button>
+          <span class="attach-tip">截止时间 {{ data.deadline }} 前可多次提交，重新提交后原成绩清零等待重新批改</span>
+        </div>
       </template>
     </div>
 
@@ -195,7 +204,6 @@ async function doUpload({ file }) {
 
 const statusName = s => ({ NOT_STARTED: '未开始', IN_PROGRESS: '进行中', ENDED: '已截止' }[s] || s)
 const statusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDED: 'warning' }[s] || 'info')
-const myCanSubmit = computed(() => isStudent.value && !data.value.mySubmission && data.value.status === 'IN_PROGRESS')
 
 function stripHtml(s) {
   return (s || '').replace(/<[^>]+>/g, '')

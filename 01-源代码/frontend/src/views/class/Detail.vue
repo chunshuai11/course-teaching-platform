@@ -24,16 +24,6 @@
 
     <div class="page-card" style="margin: 16px 16px 0">
       <el-tabs v-model="tab">
-        <el-tab-pane label="基本信息" name="info">
-          <el-descriptions :column="3" border style="margin-top: 8px">
-            <el-descriptions-item label="班级名称">{{ data.name }}</el-descriptions-item>
-            <el-descriptions-item label="年级">{{ data.grade || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="专业">{{ data.major || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="班主任">{{ data.headTeacherName || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="学生人数">{{ data.studentCount }} 人</el-descriptions-item>
-            <el-descriptions-item label="成立时间">{{ (data.createdAt || '').slice(0, 10) || '-' }}</el-descriptions-item>
-          </el-descriptions>
-        </el-tab-pane>
         <el-tab-pane :label="`学生名单（${(data.students || []).length}）`" name="students">
           <el-table :data="data.students || []" stripe empty-text="暂无学生">
             <el-table-column type="index" label="#" width="60" align="center" />

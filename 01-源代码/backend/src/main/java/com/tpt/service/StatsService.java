@@ -88,6 +88,20 @@ public class StatsService {
             courseStats.add(m);
         }
         res.put("courseStats", courseStats);
+        // 最近注册用户
+        List<User> recentUsers = userMapper.selectList(new LambdaQueryWrapper<User>()
+                .orderByDesc(User::getCreatedAt).last("LIMIT 5"));
+        List<Map<String, Object>> recent = new ArrayList<>();
+        for (User u : recentUsers) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", u.getId());
+            m.put("username", u.getUsername());
+            m.put("realName", u.getRealName());
+            m.put("role", u.getRole());
+            m.put("createdAt", u.getCreatedAt());
+            recent.add(m);
+        }
+        res.put("recentUsers", recent);
         return res;
     }
 
@@ -158,6 +172,80 @@ public class StatsService {
             recentHomework.add(m);
         }
         res.put("recentHomework", recentHomework);
+        // 我的课程列表
+        List<Map<String, Object>> myCourseItems = new ArrayList<>();
+        for (Long cid : myCourseIds) {
+            Course c = courseMapper.selectById(cid);
+            if (c == null) {
+                continue;
+            }
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", c.getId());
+            m.put("name", c.getName());
+            m.put("homeworkCount", homeworkMapper.selectCount(new LambdaQueryWrapper<Homework>()
+                    .eq(Homework::getCourseId, cid)));
+            m.put("examCount", examMapper.selectCount(new LambdaQueryWrapper<Exam>()
+                    .eq(Exam::getCourseId, cid)));
+            m.put("experimentCount", experimentMapper.selectCount(new LambdaQueryWrapper<Experiment>()
+                    .eq(Experiment::getCourseId, cid)));
+            myCourseItems.add(m);
+        }
+        res.put("myCourses", myCourseItems);
+        // 待批作业明细
+        List<Map<String, Object>> pendingHw = new ArrayList<>();
+        if (!myCourseIds.isEmpty()) {
+            List<Long> hwIds = homeworkMapper.selectList(new LambdaQueryWrapper<Homework>()
+                            .in(Homework::getCourseId, myCourseIds))
+                    .stream().map(Homework::getId).collect(Collectors.toList());
+            if (!hwIds.isEmpty()) {
+                List<HomeworkSubmission> subs = homeworkSubmissionMapper.selectList(
+                        new LambdaQueryWrapper<HomeworkSubmission>()
+                                .in(HomeworkSubmission::getHomeworkId, hwIds)
+                                .isNull(HomeworkSubmission::getScore)
+                                .orderByAsc(HomeworkSubmission::getSubmitTime)
+                                .last("LIMIT 6"));
+                for (HomeworkSubmission s : subs) {
+                    Homework h = homeworkMapper.selectById(s.getHomeworkId());
+                    User stu = userMapper.selectById(s.getStudentId());
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("submissionId", s.getId());
+                    m.put("homeworkId", s.getHomeworkId());
+                    m.put("homeworkTitle", h == null ? "" : h.getTitle());
+                    m.put("studentName", stu == null ? "" : stu.getRealName());
+                    m.put("studentNo", stu == null ? "" : stu.getStudentNo());
+                    m.put("submitTime", s.getSubmitTime());
+                    pendingHw.add(m);
+                }
+            }
+        }
+        res.put("pendingHomeworkItems", pendingHw);
+        // 待批试卷明细
+        List<Map<String, Object>> pendingEx = new ArrayList<>();
+        if (!myCourseIds.isEmpty()) {
+            List<Exam> myExams = examMapper.selectList(new LambdaQueryWrapper<Exam>()
+                    .in(Exam::getCourseId, myCourseIds));
+            if (!myExams.isEmpty()) {
+                List<Long> examIds = myExams.stream().map(Exam::getId).collect(Collectors.toList());
+                List<ExamRecord> recs = examRecordMapper.selectList(new LambdaQueryWrapper<ExamRecord>()
+                        .in(ExamRecord::getExamId, examIds)
+                        .eq(ExamRecord::getStatus, "SUBMITTED")
+                        .orderByAsc(ExamRecord::getSubmitTime)
+                        .last("LIMIT 6"));
+                for (ExamRecord r : recs) {
+                    Exam e = examMapper.selectById(r.getExamId());
+                    User stu = userMapper.selectById(r.getStudentId());
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("recordId", r.getId());
+                    m.put("examId", r.getExamId());
+                    m.put("examTitle", e == null ? "" : e.getTitle());
+                    m.put("studentName", stu == null ? "" : stu.getRealName());
+                    m.put("studentNo", stu == null ? "" : stu.getStudentNo());
+                    m.put("submitTime", r.getSubmitTime());
+                    pendingEx.add(m);
+                }
+            }
+        }
+        res.put("pendingExamItems", pendingEx);
         return res;
     }
 
@@ -227,6 +315,26 @@ public class StatsService {
         res.put("upcomingHomework", upcoming);
         res.put("aiSessionCount", aiSessionMapper.selectCount(new LambdaQueryWrapper<AiSession>()
                 .eq(AiSession::getStudentId, studentId)));
+        // 我的课程列表
+        List<Map<String, Object>> myCourseItems = new ArrayList<>();
+        if (!myClassIds.isEmpty()) {
+            List<Long> cids = courseClassMapper.selectList(new LambdaQueryWrapper<CourseClass>()
+                            .in(CourseClass::getClassId, myClassIds))
+                    .stream().map(CourseClass::getCourseId).distinct().collect(Collectors.toList());
+            for (Long cid : cids) {
+                Course c = courseMapper.selectById(cid);
+                if (c == null) {
+                    continue;
+                }
+                User t = c.getTeacherId() == null ? null : userMapper.selectById(c.getTeacherId());
+                Map<String, Object> m = new HashMap<>();
+                m.put("id", c.getId());
+                m.put("name", c.getName());
+                m.put("teacherName", t == null ? "" : t.getRealName());
+                myCourseItems.add(m);
+            }
+        }
+        res.put("myCourses", myCourseItems);
         return res;
     }
 }

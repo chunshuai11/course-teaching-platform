@@ -32,7 +32,7 @@
               <el-button size="small" @click="openEdit(row)">编辑</el-button>
               <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
             </template>
-            <span v-else style="color: #c0c4cc; font-size: 12px">非本人课程</span>
+            <el-tag v-else type="warning" size="small" effect="dark">非本人课程 · 只读</el-tag>
           </template>
         </template>
       </el-table-column>

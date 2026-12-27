@@ -48,7 +48,7 @@
               <el-button size="small" type="primary" @click="$router.push('/exam/detail/' + row.id)">管理</el-button>
               <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
             </template>
-            <span v-else style="color: #c0c4cc; font-size: 12px">非本人课程</span>
+            <el-tag v-else type="warning" size="small" effect="dark">非本人课程 · 只读</el-tag>
           </template>
           <template v-else>
             <el-button v-if="row.myRecord && row.myRecord.finalScore != null" size="small" type="primary"

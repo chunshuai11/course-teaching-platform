@@ -8,10 +8,10 @@
       <el-button type="primary" @click="reload">查询</el-button>
       <el-button @click="reset">重置</el-button>
       <div style="flex: 1" />
-      <span style="font-size: 12px; color: #909399">设置筛选条件后点击"查询"查看日志</span>
+      <span style="font-size: 12px; color: #909399">默认展示全部日志，设置筛选条件后点击"查询"生效</span>
     </div>
 
-    <el-table v-if="searched" :data="list" stripe v-loading="loading">
+    <el-table :data="list" stripe v-loading="loading">
       <el-table-column prop="id" label="ID" width="70" align="center" />
       <el-table-column prop="createdAt" label="操作时间" width="165" />
       <el-table-column prop="username" label="操作人" width="120" show-overflow-tooltip />
@@ -25,14 +25,13 @@
       <el-table-column prop="detail" label="详情" min-width="240" show-overflow-tooltip />
       <el-table-column prop="ip" label="IP" width="125" show-overflow-tooltip />
     </el-table>
-    <el-pagination v-if="searched" style="margin-top: 16px" background layout="total, prev, pager, next" :total="total"
+    <el-pagination style="margin-top: 16px" background layout="total, prev, pager, next" :total="total"
                    :page-size="15" :current-page="page" @current-change="p => { page = p; load() }" />
-    <el-empty v-if="!searched" description="设置筛选条件后点击「查询」查看操作日志" :image-size="100" />
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import request from '../../api/request'
 
 const modules = ['认证', '用户管理', '课程管理', '班级管理', '题库管理', '作业管理', '考试管理', '实验管理']
@@ -42,7 +41,6 @@ const page = ref(1)
 const loading = ref(false)
 const module = ref('')
 const keyword = ref('')
-const searched = ref(false)
 
 const roleName = r => ({ ADMIN: '管理员', TEACHER: '教师', STUDENT: '学生' }[r] || '-')
 const roleTag = r => ({ ADMIN: 'danger', TEACHER: 'primary', STUDENT: 'success' }[r] || 'info')
@@ -62,7 +60,6 @@ async function load() {
 
 function reload() {
   page.value = 1
-  searched.value = true
   load()
 }
 
@@ -70,8 +67,8 @@ function reset() {
   module.value = ''
   keyword.value = ''
   page.value = 1
-  list.value = []
-  total.value = 0
-  searched.value = false
+  load()
 }
+
+onMounted(load)
 </script>
