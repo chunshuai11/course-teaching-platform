@@ -120,7 +120,7 @@ const store = useUserStore()
 const canManage = computed(() => store.role === 'TEACHER'
   && data.value.headTeacherId === store.user?.id)
 const data = ref({})
-const tab = ref('info')
+const tab = ref('students')
 const addVisible = ref(false)
 const importVisible = ref(false)
 const importing = ref(false)

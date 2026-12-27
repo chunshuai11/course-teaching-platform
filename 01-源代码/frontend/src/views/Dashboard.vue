@@ -33,121 +33,52 @@
       </el-row>
     </div>
 
-    <!-- 快捷入口 -->
-    <div class="page-card">
-      <h3 style="margin-bottom: 14px">快捷入口</h3>
-      <div class="quick-grid">
-        <div v-for="q in quickLinks" :key="q.label" class="quick-item" @click="go(q)">
-          <el-icon :size="26" :color="q.color"><component :is="q.icon" /></el-icon>
-          <span class="quick-label">{{ q.label }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 教师：待批处理 + 我的课程 -->
+    <!-- 教师：待批处理 -->
     <el-row v-if="role === 'TEACHER'" :gutter="16" style="margin: 0 16px">
       <el-col :span="12">
         <div class="page-card" style="margin: 0">
-          <h3 style="margin-bottom: 6px">待批处理</h3>
-          <p class="sec-tip">最近的待批作业与待批试卷</p>
-          <el-empty v-if="!(data.pendingHomeworkItems || []).length && !(data.pendingExamItems || []).length"
-                    description="暂无待批任务" :image-size="70" />
-          <template v-else>
-            <h4 class="sub-title">待批作业</h4>
-            <div v-for="it in data.pendingHomeworkItems || []" :key="'h' + it.submissionId" class="todo-item" @click="$router.push('/homework/detail/' + it.homeworkId)">
-              <el-icon color="#E6A23C"><EditPen /></el-icon>
-              <span class="todo-title">{{ it.homeworkTitle }}</span>
-              <span class="todo-sub">{{ it.studentName }}（{{ it.studentNo }}）{{ it.submitTime }}</span>
-              <el-button size="small" type="warning" link>去批改</el-button>
+          <h3 class="panel-title"><el-icon color="#E6A23C"><EditPen /></el-icon> 待批作业</h3>
+          <el-empty v-if="!(data.pendingHomeworkItems || []).length" description="暂无待批作业" :image-size="70" />
+          <div v-for="it in data.pendingHomeworkItems || []" :key="'h' + it.submissionId" class="todo-item"
+               @click="$router.push('/homework/detail/' + it.homeworkId)">
+            <div class="todo-chip" :style="{ background: chipColor(it.homeworkTitle) }">{{ (it.homeworkTitle || '?').slice(0, 1) }}</div>
+            <div class="todo-main">
+              <div class="todo-title">{{ it.homeworkTitle }}</div>
+              <div class="todo-sub">{{ it.studentName }}（{{ it.studentNo }}）· {{ it.submitTime }}</div>
             </div>
-            <h4 class="sub-title" style="margin-top: 12px">待批试卷</h4>
-            <div v-for="it in data.pendingExamItems || []" :key="'e' + it.recordId" class="todo-item" @click="$router.push('/exam/detail/' + it.examId)">
-              <el-icon color="#9C27B0"><DocumentChecked /></el-icon>
-              <span class="todo-title">{{ it.examTitle }}</span>
-              <span class="todo-sub">{{ it.studentName }}（{{ it.studentNo }}）{{ it.submitTime }}</span>
-              <el-button size="small" type="primary" link>去批改</el-button>
-            </div>
-          </template>
-        </div>
-      </el-col>
-      <el-col :span="12">
-        <div class="page-card" style="margin: 0">
-          <h3 style="margin-bottom: 12px">我的课程</h3>
-          <el-empty v-if="!(data.myCourses || []).length" description="暂无课程" :image-size="70" />
-          <div v-for="c in data.myCourses || []" :key="c.id" class="course-item" @click="$router.push('/course/detail/' + c.id)">
-            <div class="course-chip" :style="{ background: chipColor(c.name) }">{{ (c.name || '?').slice(0, 1) }}</div>
-            <span class="course-name">{{ c.name }}</span>
-            <el-tag size="small" type="info">作业{{ c.homeworkCount }}</el-tag>
-            <el-tag size="small" type="info">考试{{ c.examCount }}</el-tag>
-            <el-tag size="small" type="info">实验{{ c.experimentCount }}</el-tag>
-          </div>
-        </div>
-      </el-col>
-    </el-row>
-
-    <!-- 学生：我的课程 + 即将截止 -->
-    <el-row v-if="role === 'STUDENT'" :gutter="16" style="margin: 0 16px">
-      <el-col :span="12">
-        <div class="page-card" style="margin: 0">
-          <h3 style="margin-bottom: 12px">我的课程</h3>
-          <el-empty v-if="!(data.myCourses || []).length" description="暂无课程" :image-size="70" />
-          <div v-for="c in data.myCourses || []" :key="c.id" class="course-item" @click="$router.push('/course/detail/' + c.id)">
-            <div class="course-chip" :style="{ background: chipColor(c.name) }">{{ (c.name || '?').slice(0, 1) }}</div>
-            <span class="course-name">{{ c.name }}</span>
-            <span class="course-teacher">授课：{{ c.teacherName || '-' }}</span>
+            <el-button size="small" type="warning" link>去批改</el-button>
           </div>
         </div>
       </el-col>
       <el-col :span="12">
         <div class="page-card" style="margin: 0">
-          <h3 style="margin-bottom: 12px">即将截止的作业</h3>
-          <el-table :data="data.upcomingHomework || []" size="small" empty-text="暂无即将截止的作业">
-            <el-table-column prop="title" label="作业标题" show-overflow-tooltip />
-            <el-table-column prop="deadline" label="截止时间" width="155" />
-            <el-table-column label="操作" width="80" align="center">
-              <template #default="{ row }">
-                <el-button size="small" type="primary" link @click="$router.push('/homework/detail/' + row.id)">去完成</el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+          <h3 class="panel-title"><el-icon color="#9C27B0"><DocumentChecked /></el-icon> 待批试卷</h3>
+          <el-empty v-if="!(data.pendingExamItems || []).length" description="暂无待批试卷" :image-size="70" />
+          <div v-for="it in data.pendingExamItems || []" :key="'e' + it.recordId" class="todo-item"
+               @click="$router.push('/exam/detail/' + it.examId)">
+            <div class="todo-chip" :style="{ background: chipColor(it.examTitle) }">{{ (it.examTitle || '?').slice(0, 1) }}</div>
+            <div class="todo-main">
+              <div class="todo-title">{{ it.examTitle }}</div>
+              <div class="todo-sub">{{ it.studentName }}（{{ it.studentNo }}）· {{ it.submitTime }}</div>
+            </div>
+            <el-button size="small" type="primary" link>去批改</el-button>
+          </div>
         </div>
       </el-col>
     </el-row>
 
-    <!-- 管理员：最近注册用户 -->
-    <div v-if="role === 'ADMIN'" class="page-card">
-      <h3 style="margin-bottom: 12px">最近注册用户</h3>
-      <el-table :data="data.recentUsers || []" size="small" stripe>
-        <el-table-column prop="username" label="用户名" width="160" />
-        <el-table-column prop="realName" label="姓名" width="140" />
-        <el-table-column label="角色" width="110">
-          <template #default="{ row }">
-            <el-tag size="small" :type="roleTag(row.role)">{{ roleName(row.role) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createdAt" label="注册时间" />
-      </el-table>
-    </div>
-
-    <!-- 教师：最近布置的作业 -->
-    <div v-if="role === 'TEACHER'" class="page-card">
-      <h3 style="margin-bottom: 12px">最近布置的作业</h3>
-      <el-table :data="data.recentHomework || []" stripe size="small">
-        <el-table-column prop="title" label="作业标题" />
-        <el-table-column label="提交情况" width="200">
-          <template #default="{ row }">
-            <el-progress :percentage="totalPercent(row)" :format="() => row.submittedCount + '/' + row.totalCount" />
-          </template>
-        </el-table-column>
+    <!-- 学生：即将截止的作业 -->
+    <div v-if="role === 'STUDENT'" class="page-card">
+      <h3 class="panel-title"><el-icon color="#E6A23C"><AlarmClock /></el-icon> 即将截止的作业</h3>
+      <el-table :data="data.upcomingHomework || []" size="small" empty-text="暂无即将截止的作业">
+        <el-table-column prop="title" label="作业标题" show-overflow-tooltip />
         <el-table-column prop="deadline" label="截止时间" width="170" />
-        <el-table-column label="操作" width="80" align="center">
+        <el-table-column label="操作" width="90" align="center">
           <template #default="{ row }">
-            <el-button size="small" type="primary" link @click="$router.push('/homework/detail/' + row.id)">查看</el-button>
+            <el-button size="small" type="primary" link @click="$router.push('/homework/detail/' + row.id)">去完成</el-button>
           </template>
         </el-table-column>
       </el-table>
-      <el-alert v-if="(data.pendingHomeworkCount || 0) > 0" style="margin-top: 12px" type="warning" :closable="false"
-                :title="`有 ${data.pendingHomeworkCount} 份作业待批改，${data.pendingExamCount} 份试卷待批改`" />
     </div>
   </div>
 </template>
@@ -192,38 +123,6 @@ function chipColor(name) {
   return CHIP_COLORS[h % CHIP_COLORS.length]
 }
 
-const roleName = r => ({ ADMIN: '管理员', TEACHER: '教师', STUDENT: '学生' }[r] || r)
-const roleTag = r => ({ ADMIN: 'danger', TEACHER: 'primary', STUDENT: 'success' }[r] || 'info')
-
-const quickLinks = computed(() => {
-  if (role.value === 'ADMIN') {
-    return [
-      { icon: 'User', label: '用户管理', to: '/admin/users', color: '#409EFF' },
-      { icon: 'Tickets', label: '操作日志', to: '/admin/logs', color: '#67C23A' },
-      { icon: 'Notebook', label: '课程管理', to: '/course/list', color: '#E6A23C' },
-      { icon: 'School', label: '班级管理', to: '/class/list', color: '#F56C6C' }
-    ]
-  }
-  if (role.value === 'TEACHER') {
-    return [
-      { icon: 'EditPen', label: '布置作业', to: '/homework/list', color: '#E6A23C' },
-      { icon: 'DocumentChecked', label: '创建考试', to: '/exam/list', color: '#9C27B0' },
-      { icon: 'Files', label: '题库管理', to: '/question/index', color: '#409EFF' },
-      { icon: 'Monitor', label: '实验管理', to: '/experiment/list', color: '#00BCD4' },
-      { icon: 'Notebook', label: '课程管理', to: '/course/list', color: '#67C23A' },
-      { icon: 'School', label: '班级管理', to: '/class/list', color: '#F56C6C' }
-    ]
-  }
-  return [
-    { icon: 'EditPen', label: '我的作业', to: '/homework/list', color: '#E6A23C' },
-    { icon: 'DocumentChecked', label: '在线考试', to: '/exam/list', color: '#9C27B0' },
-    { icon: 'MagicStick', label: 'AI助教', to: '/ai/chat', color: '#409EFF' },
-    { icon: 'Monitor', label: '实验练习', to: '/experiment/list', color: '#00BCD4' },
-    { icon: 'Notebook', label: '我的课程', to: '/course/list', color: '#67C23A' },
-    { icon: 'School', label: '我的班级', to: '/class/my', color: '#F56C6C' }
-  ]
-})
-
 const cards = computed(() => {
   const d = data.value
   if (role.value === 'ADMIN') {
@@ -257,11 +156,6 @@ const cards = computed(() => {
     { label: '待截止作业', value: (d.upcomingHomework || []).length, color: '#909399', icon: 'AlarmClock', to: '/homework/list' }
   ]
 })
-
-function totalPercent(row) {
-  if (!row.totalCount) return 0
-  return Math.round((row.submittedCount / row.totalCount) * 100)
-}
 
 function go(c) {
   if (c.to) {
@@ -327,82 +221,26 @@ onMounted(async () => {
   font-size: 13px;
   opacity: 0.92;
 }
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
-}
-.quick-item {
+.panel-title {
+  font-size: 15px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 16px 8px;
-  border-radius: 10px;
-  background: #f7f9fc;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.quick-item:hover {
-  background: #ecf5ff;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.15);
-}
-.quick-label {
-  font-size: 13px;
-  color: #606266;
-}
-.sec-tip {
-  font-size: 12px;
-  color: #909399;
-}
-.sub-title {
-  font-size: 13px;
-  color: #606266;
-  margin: 4px 0 6px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 .todo-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 10px;
   cursor: pointer;
   transition: background 0.15s;
 }
 .todo-item:hover {
   background: #f5f7fa;
 }
-.todo-title {
-  font-size: 14px;
-  color: #303133;
-  flex-shrink: 0;
-  max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.todo-sub {
-  flex: 1;
-  font-size: 12px;
-  color: #909399;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.course-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.course-item:hover {
-  background: #f0f5ff;
-}
-.course-chip {
+.todo-chip {
   width: 36px;
   height: 36px;
   border-radius: 10px;
@@ -414,17 +252,23 @@ onMounted(async () => {
   justify-content: center;
   flex-shrink: 0;
 }
-.course-name {
+.todo-main {
+  flex: 1;
+  min-width: 0;
+}
+.todo-title {
   font-size: 14px;
   color: #303133;
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.course-teacher {
+.todo-sub {
   font-size: 12px;
   color: #909399;
-  flex-shrink: 0;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

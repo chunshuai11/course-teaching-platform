@@ -88,10 +88,18 @@
     <div v-else class="page-card">
       <h3>提交情况（{{ data.submittedCount }}/{{ data.studentCount }}）</h3>
       <div v-if="(data.unsubmitted || []).length" class="unsub-panel">
-        <h4 class="unsub-title">未提交学生（{{ data.unsubmitted.length }}人）</h4>
-        <el-tag v-for="u in data.unsubmitted" :key="u.studentId" type="info" effect="plain" class="unsub-tag">
-          {{ u.realName }}（{{ u.studentNo }}）
-        </el-tag>
+        <div class="unsub-head">
+          <el-icon color="#E6A23C" :size="16"><WarningFilled /></el-icon>
+          <span class="unsub-title">未提交学生</span>
+          <span class="unsub-count">{{ data.unsubmitted.length }} 人</span>
+        </div>
+        <div class="unsub-chips">
+          <div v-for="u in data.unsubmitted" :key="u.studentId" class="unsub-chip">
+            <span class="chip-avatar" :style="{ background: chipColor(u.realName) }">{{ (u.realName || '?').slice(0, 1) }}</span>
+            <span class="chip-name">{{ u.realName }}</span>
+            <span class="chip-no">{{ u.studentNo }}</span>
+          </div>
+        </div>
       </div>
       <el-table :data="data.submissions || []" stripe style="margin-top: 12px">
         <el-table-column prop="studentNo" label="学号" width="120" />
@@ -163,7 +171,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Paperclip, Document, Close } from '@element-plus/icons-vue'
+import { Paperclip, Document, Close, WarningFilled } from '@element-plus/icons-vue'
 import request from '../../api/request'
 import RichEditor from '../../components/RichEditor.vue'
 import BackButton from '../../components/BackButton.vue'
@@ -179,6 +187,15 @@ const uploading = ref(false)
 const attachList = ref([])
 const gradeVisible = ref(false)
 const grading = reactive({ id: null, studentName: '', studentNo: '', submitTime: '', content: '', attachments: [], score: null, comment: '' })
+
+const CHIP_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4', '#FF9800', '#5C7CFA']
+
+function chipColor(name) {
+  const s = name || ''
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997
+  return CHIP_COLORS[h % CHIP_COLORS.length]
+}
 
 function fmtSize(size) {
   if (size == null) return ''
@@ -280,18 +297,60 @@ onMounted(load)
 }
 .unsub-panel {
   margin-top: 12px;
-  padding: 10px 14px;
-  background: #fdf6ec;
-  border: 1px solid #faecd8;
-  border-radius: 6px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #f0e2c8;
+  border-radius: 10px;
+}
+.unsub-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 .unsub-title {
-  font-size: 13px;
-  color: #b88230;
-  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
 }
-.unsub-tag {
-  margin: 0 8px 6px 0;
+.unsub-count {
+  font-size: 12px;
+  color: #b88230;
+  background: #fdf6ec;
+  border-radius: 10px;
+  padding: 2px 10px;
+}
+.unsub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.unsub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 4px;
+  background: #f7f9fc;
+  border: 1px solid #e4e7ed;
+  border-radius: 20px;
+}
+.chip-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chip-name {
+  font-size: 13px;
+  color: #303133;
+}
+.chip-no {
+  font-size: 12px;
+  color: #909399;
 }
 .attach-row {
   display: flex;
