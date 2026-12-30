@@ -44,7 +44,7 @@ public class ClassController {
         return Result.ok(classService.myClassDetail(id, com.tpt.common.UserContext.userId()));
     }
 
-    @RequireRole
+    @RequireRole({"TEACHER", "ADMIN"})
     @GetMapping("/list")
     public Result<?> groupedList() {
         return Result.ok(classService.groupedList());
@@ -56,7 +56,7 @@ public class ClassController {
         return Result.ok(classService.simpleList());
     }
 
-    @RequireRole
+    @RequireRole({"TEACHER", "ADMIN"})
     @GetMapping("/{id}")
     public Result<?> detail(@PathVariable Long id) {
         return Result.ok(classService.detail(id));

@@ -160,7 +160,6 @@ public class AiService {
                 .eq(AiSession::getHomeworkId, homeworkId)
                 .orderByDesc(AiSession::getId)
                 .last("LIMIT 1"));
-        AiMessage aiMsg;
         if (session == null) {
             session = new AiSession();
             session.setStudentId(studentId);
@@ -168,25 +167,17 @@ public class AiService {
             session.setCourseId(h.getCourseId());
             session.setHomeworkId(homeworkId);
             sessionMapper.insert(session);
-            aiMsg = new AiMessage();
-            aiMsg.setSessionId(session.getId());
-            aiMsg.setRole("assistant");
-            aiMsg.setContent(buildHomeworkAnalysis(h, true));
-            messageMapper.insert(aiMsg);
         } else {
-            List<AiMessage> last = messageMapper.selectList(new LambdaQueryWrapper<AiMessage>()
-                    .eq(AiMessage::getSessionId, session.getId())
-                    .orderByDesc(AiMessage::getId)
-                    .last("LIMIT 1"));
-            aiMsg = last.isEmpty() ? null : last.get(0);
-            if (aiMsg == null) {
-                aiMsg = new AiMessage();
-                aiMsg.setSessionId(session.getId());
-                aiMsg.setRole("assistant");
-                aiMsg.setContent(buildHomeworkAnalysis(h, true));
-                messageMapper.insert(aiMsg);
-            }
+            session.setTitle("AI解析：" + h.getTitle());
+            session.setUpdatedAt(LocalDateTime.now());
+            sessionMapper.updateById(session);
         }
+        // 每次点击“AI解析”都生成一条新的解析消息；不能拿会话最后一条普通聊天消息充当解析结果
+        AiMessage aiMsg = new AiMessage();
+        aiMsg.setSessionId(session.getId());
+        aiMsg.setRole("assistant");
+        aiMsg.setContent(buildHomeworkAnalysis(h, true));
+        messageMapper.insert(aiMsg);
         Map<String, Object> res = new HashMap<>();
         res.put("session", session);
         res.put("message", aiMsg);
@@ -571,7 +562,6 @@ public class AiService {
             AiMessage m = history.get(i);
             messages.add(mapOf("role", m.getRole(), "content", m.getContent()));
         }
-        messages.add(mapOf("role", "user", "content", message));
 
         Map<String, Object> body = new HashMap<>();
         body.put("model", aiModel);

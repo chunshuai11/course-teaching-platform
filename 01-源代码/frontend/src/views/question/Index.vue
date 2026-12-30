@@ -35,6 +35,7 @@
           <el-button @click="resetQuery">重置</el-button>
           <div style="flex: 1" />
           <el-button type="success" @click="openQuestionDialog(null)">添加题目</el-button>
+          <el-button type="warning" plain :disabled="!selection.length" @click="openBatchDialog">批量操作({{ selection.length }})</el-button>
           <el-button type="danger" plain :disabled="!selection.length" @click="batchDelete">批量删除({{ selection.length }})</el-button>
         </div>
         <el-table :data="list" stripe v-loading="loading" @selection-change="s => selection = s">
@@ -128,6 +129,30 @@
         <el-button type="primary" @click="saveQuestion">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 批量操作对话框 -->
+    <el-dialog v-model="batchDialog" title="题目批量操作" width="480px">
+      <el-alert type="info" :closable="false" style="margin-bottom: 12px"
+                :title="`已选 ${selection.length} 道题；未选择的属性保持不变`" />
+      <el-form label-width="100px">
+        <el-form-item label="批量改难度">
+          <el-select v-model="batchForm.difficulty" clearable placeholder="不修改" style="width: 220px">
+            <el-option label="简单" :value="1" />
+            <el-option label="中等" :value="2" />
+            <el-option label="困难" :value="3" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="批量改题型">
+          <el-select v-model="batchForm.typeId" clearable placeholder="不修改" style="width: 220px">
+            <el-option v-for="t in types" :key="t.id" :label="t.name" :value="t.id" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="batchDialog = false">取消</el-button>
+        <el-button type="primary" @click="applyBatchUpdate">确认修改</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -153,6 +178,8 @@ const loading = ref(false)
 const keyword = ref('')
 const difficulty = ref(null)
 const selection = ref([])
+const batchDialog = ref(false)
+const batchForm = reactive({ difficulty: null, typeId: null })
 const typeDialog = ref(false)
 const questionDialog = ref(false)
 const editingType = reactive({ id: null, name: '', description: '' })
@@ -191,7 +218,9 @@ async function loadTypes() {
   types.value = await request.get('/question/type/list', { params: { courseId: courseId.value } })
   points.value = await request.get('/knowledge/point/list', { params: { courseId: courseId.value } })
   if (types.value.length) {
-    activeTypeId.value = types.value[0].id
+    if (!activeTypeId.value || !types.value.some(t => t.id === activeTypeId.value)) {
+      activeTypeId.value = types.value[0].id
+    }
   } else {
     activeTypeId.value = null
     list.value = []
@@ -334,6 +363,27 @@ async function batchDelete() {
   ElMessage.success('删除成功')
   await load()
   await loadTypes()
+}
+
+function openBatchDialog() {
+  Object.assign(batchForm, { difficulty: null, typeId: null })
+  batchDialog.value = true
+}
+
+async function applyBatchUpdate() {
+  if (batchForm.difficulty == null && batchForm.typeId == null) {
+    ElMessage.warning('请选择要批量修改的难度或题型')
+    return
+  }
+  await request.post('/question/batchUpdate', {
+    ids: selection.value.map(s => s.id),
+    difficulty: batchForm.difficulty,
+    typeId: batchForm.typeId
+  })
+  ElMessage.success('批量修改成功')
+  batchDialog.value = false
+  await loadTypes()
+  selection.value = []
 }
 
 onMounted(loadCourses)

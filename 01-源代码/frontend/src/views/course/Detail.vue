@@ -87,7 +87,11 @@
       <!-- 右侧：关联班级 + 资源统计 -->
       <el-col :span="8">
         <div class="page-card side-card">
-          <h3 class="side-title"><el-icon><School /></el-icon> 关联班级</h3>
+          <div class="side-head">
+            <h3 class="side-title"><el-icon><School /></el-icon> 关联班级</h3>
+            <el-button v-if="canManage && (data.classes || []).length" size="small" type="primary" link
+                       @click="openImport">批量导入学生</el-button>
+          </div>
           <el-table :data="data.classes || []" size="small" empty-text="暂未关联班级">
             <el-table-column prop="name" label="班级" show-overflow-tooltip />
             <el-table-column prop="studentCount" label="人数" width="60" align="center" />
@@ -108,12 +112,35 @@
         </div>
       </el-col>
     </el-row>
+
+    <el-dialog v-model="importVisible" title="批量导入学生名单" width="620px">
+      <el-alert type="info" :closable="false" style="margin-bottom: 12px">
+        <p>先选择本课程的关联班级，每行一条学生信息：<b>学号,姓名</b>（逗号/中文逗号/Tab 分隔）。</p>
+        <p>未建立账号的学生自动创建，默认密码 <b>123456</b>。</p>
+      </el-alert>
+      <el-form label-width="90px">
+        <el-form-item label="目标班级" required>
+          <el-select v-model="importClassId" placeholder="选择本课程关联的班级" style="width: 100%">
+            <el-option v-for="c in (data.classes || [])" :key="c.id"
+                       :label="`${c.grade || ''}${c.name}`" :value="c.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="学生名单" required>
+          <el-input v-model="importText" type="textarea" :rows="8" placeholder="2024010101,张伟" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="importVisible = false">取消</el-button>
+        <el-button type="primary" :loading="importing" @click="doImport">导入</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import BackButton from '../../components/BackButton.vue'
 import { useUserStore } from '../../store/user'
@@ -121,13 +148,18 @@ import { useUserStore } from '../../store/user'
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
-// 课程管理服务教师角色，管理员只读查看
-const canManage = computed(() => ['TEACHER'].includes(store.role))
+// 课程管理服务教师角色，管理员只读查看；其他教师的课程也只读
+const canManage = computed(() => store.role === 'TEACHER'
+  && data.value.teacherId != null && data.value.teacherId === store.user?.id)
 const isStudent = computed(() => store.role === 'STUDENT')
 const data = ref({})
 const homeworks = ref([])
 const exams = ref([])
 const tab = ref('intro')
+const importVisible = ref(false)
+const importClassId = ref(null)
+const importText = ref('')
+const importing = ref(false)
 
 const hwStatusName = s => ({ NOT_STARTED: '未开始', IN_PROGRESS: '进行中', ENDED: '已截止' }[s] || s)
 const hwStatusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDED: 'warning' }[s] || 'info')
@@ -160,7 +192,7 @@ function goStat(s) {
   }
 }
 
-onMounted(async () => {
+async function loadAll() {
   const courseId = route.params.id
   const [detail, hw, ex] = await Promise.all([
     request.get(`/course/${courseId}`),
@@ -170,7 +202,47 @@ onMounted(async () => {
   data.value = detail
   homeworks.value = hw.list
   exams.value = ex.list
-})
+}
+
+onMounted(loadAll)
+
+function openImport() {
+  importClassId.value = (data.value.classes || []).length ? data.value.classes[0].id : null
+  importText.value = ''
+  importVisible.value = true
+}
+
+async function doImport() {
+  if (!importClassId.value) {
+    ElMessage.warning('请选择本课程关联的班级')
+    return
+  }
+  const rows = importText.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
+    const parts = line.split(/[,，\t]/).map(s => s.trim())
+    return { studentNo: parts[0] || '', name: parts[1] || '' }
+  })
+  if (!rows.length) {
+    ElMessage.warning('请输入学生名单')
+    return
+  }
+  importing.value = true
+  try {
+    const res = await request.post(`/class/${importClassId.value}/importStudents`, { rows })
+    if (res.failed && res.failed.length) {
+      const lines = res.failed.map(f => `· ${f.studentNo}（${f.name}）：${f.reason}`).join('\n')
+      await ElMessageBox.alert(
+        `成功导入：新建账号 ${res.created} 个，加入班级 ${res.added} 人。\n\n以下 ${res.failed.length} 条未导入：\n\n${lines}`,
+        '导入结果', { confirmButtonText: '知道了' })
+    } else {
+      ElMessage.success(`导入完成：新建账号 ${res.created} 个，加入班级 ${res.added} 人`)
+    }
+    importVisible.value = false
+    importText.value = ''
+    await loadAll()
+  } finally {
+    importing.value = false
+  }
+}
 </script>
 
 <style scoped>
@@ -223,6 +295,16 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   color: #303133;
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.side-head .side-title {
+  margin-bottom: 0;
 }
 .stat-grid {
   display: grid;

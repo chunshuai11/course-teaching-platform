@@ -40,6 +40,10 @@ public class JudgeService {
     @Value("${tpt.judge.work-dir:./judge-work}")
     private String workDir;
 
+    /** 生产 Linux 环境开启：未联网命名空间 + judger 低权限用户运行学生代码 */
+    @Value("${tpt.judge.sandbox-enabled:false}")
+    private boolean sandboxEnabled;
+
     public static class CaseResult {
         public int index;
         public String input;
@@ -55,7 +59,8 @@ public class JudgeService {
         List<CaseResult> cases = new ArrayList<>();
         long startTotal = System.currentTimeMillis();
         try {
-            Path dir = Files.createDirectories(Paths.get(workDir, "judge-" + UUID.randomUUID()));
+            Path dir = Files.createDirectories(Paths.get(workDir, "judge-" + UUID.randomUUID()))
+                    .toAbsolutePath().normalize();
             Path source = dir.resolve("Main.java");
             Files.write(source, code.getBytes(StandardCharsets.UTF_8));
 
@@ -70,6 +75,7 @@ public class JudgeService {
             List<String> options = new ArrayList<>();
             options.add("-encoding");
             options.add("UTF-8");
+            options.add("-proc:none");
             options.add("-d");
             options.add(dir.toString());
             boolean ok = compiler.getTask(null, fm, diagnostics, options, null, units).call();
@@ -142,8 +148,32 @@ public class JudgeService {
         long start = System.currentTimeMillis();
         Process process = null;
         try {
-            ProcessBuilder pb = new ProcessBuilder("java", "-Xmx128m", "-Dfile.encoding=UTF-8", "-cp",
-                    dir.toString(), "Main");
+            List<String> command = new ArrayList<>();
+            if (sandboxEnabled) {
+                // 新网络命名空间（无外网）+ 低权限用户 judger，避免学生代码以 root 读写服务器文件
+                command.add("/usr/bin/unshare");
+                command.add("-n");
+                command.add("--");
+                command.add("/usr/sbin/runuser");
+                command.add("-u");
+                command.add("judger");
+                command.add("--");
+                command.add("/usr/bin/java");
+            } else {
+                command.add("java");
+            }
+            command.add("-Xmx128m");
+            command.add("-Dfile.encoding=UTF-8");
+            command.add("-cp");
+            command.add(dir.toString());
+            command.add("Main");
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.directory(dir.toFile());
+            if (sandboxEnabled) {
+                pb.environment().clear();
+                pb.environment().put("PATH", "/usr/bin:/bin:/usr/sbin:/sbin");
+                pb.environment().put("LANG", "C.UTF-8");
+            }
             pb.redirectErrorStream(false);
             process = pb.start();
             ByteArrayOutputStream stdout = new ByteArrayOutputStream();

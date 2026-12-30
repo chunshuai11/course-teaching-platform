@@ -1,4 +1,4 @@
-server:
+﻿server:
   port: 8080
 
 spring:
@@ -37,4 +37,5 @@ tpt:
     model: deepseek-chat
   judge:
     work-dir: ./judge-work
+    sandbox-enabled: false
   upload-dir: ./uploads

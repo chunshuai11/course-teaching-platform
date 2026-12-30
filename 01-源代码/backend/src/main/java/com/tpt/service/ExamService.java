@@ -77,11 +77,7 @@ public class ExamService {
 
     public Map<String, Object> page(Long courseId, String status, long page, long size) {
         LoginInfo li = login();
-        LambdaQueryWrapper<Exam> qw = new LambdaQueryWrapper<>();
-        if (courseId != null) {
-            qw.eq(Exam::getCourseId, courseId);
-        }
-        List<Exam> exams;
+        LocalDateTime now = LocalDateTime.now();
         if ("STUDENT".equals(li.role)) {
             List<Long> myClassIds = classService.classIdsOfStudent(li.id);
             List<Long> myCourseIds = courseMapper.selectList(null).stream()
@@ -106,7 +102,7 @@ public class ExamService {
                 } else {
                     visible = ecClassIds.stream().anyMatch(myClassIds::contains);
                 }
-                if (visible) {
+                if (visible && (StringUtils.isBlank(status) || status.equals(statusOf(e, now)))) {
                     filtered.add(e);
                 }
             }
@@ -114,18 +110,35 @@ public class ExamService {
             long total = filtered.size();
             long from = (page - 1) * size;
             long to = Math.min(from + size, total);
-            exams = from < total ? filtered.subList((int) from, (int) to) : new ArrayList<>();
+            List<Exam> exams = from < total ? filtered.subList((int) from, (int) to) : new ArrayList<>();
             Map<String, Object> res = new HashMap<>();
             res.put("total", total);
-            res.put("list", toItems(exams, status, li));
+            res.put("list", toItems(exams, null, li));
             return res;
         } else {
+            LambdaQueryWrapper<Exam> qw = new LambdaQueryWrapper<>();
+            if (courseId != null) {
+                qw.eq(Exam::getCourseId, courseId);
+            }
+            applyStatusFilter(qw, status, now);
             qw.orderByDesc(Exam::getCreatedAt);
             Page<Exam> p = examMapper.selectPage(new Page<>(page, size), qw);
             Map<String, Object> res = new HashMap<>();
             res.put("total", p.getTotal());
-            res.put("list", toItems(p.getRecords(), status, li));
+            res.put("list", toItems(p.getRecords(), null, li));
             return res;
+        }
+    }
+
+    /** 把考试状态转换成 SQL 条件，必须在分页前生效，否则 total 与分页结果都会错。 */
+    private void applyStatusFilter(LambdaQueryWrapper<Exam> qw, String status, LocalDateTime now) {
+        if ("NOT_STARTED".equals(status)) {
+            qw.gt(Exam::getStartTime, now);
+        } else if ("ENDED".equals(status)) {
+            qw.lt(Exam::getEndTime, now);
+        } else if ("IN_PROGRESS".equals(status)) {
+            qw.le(Exam::getStartTime, now);
+            qw.ge(Exam::getEndTime, now);
         }
     }
 
@@ -181,6 +194,9 @@ public class ExamService {
             throw new BusinessException(404, "考试不存在");
         }
         LoginInfo li = login();
+        if ("STUDENT".equals(li.role) && !visibleToStudent(e, li.id)) {
+            throw new BusinessException(403, "你未参加该考试");
+        }
         Map<String, Object> res = new HashMap<>();
         res.put("id", e.getId());
         res.put("title", e.getTitle());
@@ -191,7 +207,13 @@ public class ExamService {
         res.put("totalScore", e.getTotalScore());
         res.put("status", statusOf(e, LocalDateTime.now()));
         Course c = courseMapper.selectById(e.getCourseId());
+        if ("TEACHER".equals(li.role) && (c == null || c.getTeacherId() == null
+                || !c.getTeacherId().equals(li.id))) {
+            throw new BusinessException(403, "只能查看本人授课课程的考试");
+        }
         res.put("courseName", c == null ? "" : c.getName());
+        res.put("mine", "TEACHER".equals(li.role) && c != null
+                && c.getTeacherId() != null && c.getTeacherId().equals(li.id));
         res.put("classIds", classIdsOfExam(e.getId()));
         res.put("classNames", classNamesOfExam(e.getId()));
         List<Map<String, Object>> questions = examQuestions(id, "STUDENT".equals(li.role) && !"ENDED".equals(statusOf(e, LocalDateTime.now())));
@@ -209,6 +231,9 @@ public class ExamService {
                 res.put("myRecord", rm);
                 if (rec.getStartTime() != null && rec.getStatus().equals("IN_PROGRESS")) {
                     LocalDateTime limit = rec.getStartTime().plusMinutes(e.getDuration());
+                    if (e.getEndTime() != null && e.getEndTime().isBefore(limit)) {
+                        limit = e.getEndTime();
+                    }
                     long remain = Duration.between(LocalDateTime.now(), limit).toMinutes();
                     res.put("remainMinutes", Math.max(remain, 0));
                 }
@@ -223,10 +248,13 @@ public class ExamService {
         if (e == null) {
             throw new BusinessException(404, "考试不存在");
         }
+        if (id != null) {
+            courseService.requireOwner(e.getCourseId());
+        }
         e.setTitle(str(body.get("title")));
-        e.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
-        // 只能在自己授课课程下组织考试
-        courseService.requireOwner(e.getCourseId());
+        Long courseId = Long.valueOf(String.valueOf(body.get("courseId")));
+        courseService.requireOwner(courseId);
+        e.setCourseId(courseId);
         e.setDuration(body.get("duration") == null ? 60 : Integer.valueOf(String.valueOf(body.get("duration"))));
         e.setStartTime(body.get("startTime") == null ? null
                 : LocalDateTime.parse(String.valueOf(body.get("startTime")).replace(" ", "T")));
@@ -321,6 +349,9 @@ public class ExamService {
             throw new BusinessException(400, "你已提交该考试，不能重复作答");
         }
         LocalDateTime limit = rec.getStartTime().plusMinutes(e.getDuration());
+        if (e.getEndTime() != null && e.getEndTime().isBefore(limit)) {
+            limit = e.getEndTime();
+        }
         long remain = Duration.between(LocalDateTime.now(), limit).toMinutes();
         Map<String, Object> res = new HashMap<>();
         res.put("recordId", rec.getId());
@@ -342,9 +373,15 @@ public class ExamService {
             throw new BusinessException(400, "该考试已提交");
         }
         Exam e = examMapper.selectById(rec.getExamId());
+        if (e == null) {
+            throw new BusinessException(404, "考试不存在");
+        }
         if (rec.getStartTime() != null) {
-            LocalDateTime limit = rec.getStartTime().plusMinutes(e.getDuration()).plusMinutes(5);
-            if (LocalDateTime.now().isAfter(limit)) {
+            LocalDateTime limit = rec.getStartTime().plusMinutes(e.getDuration());
+            if (e.getEndTime() != null && e.getEndTime().isBefore(limit)) {
+                limit = e.getEndTime();
+            }
+            if (LocalDateTime.now().isAfter(limit.plusMinutes(1))) {
                 throw new BusinessException(400, "考试时间已到，无法提交");
             }
         }
@@ -387,9 +424,22 @@ public class ExamService {
         if (answers == null) {
             return res;
         }
+        // 同一道题只取一次答案；防止重复提交同一正确答案反复加分
+        LinkedHashMap<Long, String> answerMap = new LinkedHashMap<>();
         for (Map<String, Object> a : answers) {
-            Long qid = Long.valueOf(String.valueOf(a.get("questionId")));
-            String answer = a.get("answer") == null ? "" : String.valueOf(a.get("answer")).trim();
+            if (a == null || a.get("questionId") == null) {
+                continue;
+            }
+            try {
+                Long qid = Long.valueOf(String.valueOf(a.get("questionId")));
+                answerMap.put(qid, a.get("answer") == null ? "" : String.valueOf(a.get("answer")).trim());
+            } catch (NumberFormatException ignored) {
+                // 忽略格式非法的 questionId
+            }
+        }
+        for (Map.Entry<Long, String> en : answerMap.entrySet()) {
+            Long qid = en.getKey();
+            String answer = en.getValue();
             Map<String, Object> out = new HashMap<>();
             out.put("questionId", qid);
             out.put("answer", answer);
@@ -450,6 +500,9 @@ public class ExamService {
         if (rec == null) {
             throw new BusinessException(404, "考试记录不存在");
         }
+        if (!"SUBMITTED".equals(rec.getStatus()) && !"GRADED".equals(rec.getStatus())) {
+            throw new BusinessException(400, "学生尚未交卷，不能批改");
+        }
         Exam e = examMapper.selectById(rec.getExamId());
         if (e != null) {
             courseService.requireOwner(e.getCourseId());
@@ -486,6 +539,11 @@ public class ExamService {
 
     /** 考试记录列表(教师) */
     public List<Map<String, Object>> records(Long examId) {
+        Exam e = examMapper.selectById(examId);
+        if (e == null) {
+            throw new BusinessException(404, "考试不存在");
+        }
+        courseService.requireOwner(e.getCourseId());
         List<ExamRecord> recs = examRecordMapper.selectList(new LambdaQueryWrapper<ExamRecord>()
                 .eq(ExamRecord::getExamId, examId).orderByAsc(ExamRecord::getSubmitTime));
         List<Long> sids = recs.stream().map(ExamRecord::getStudentId).collect(Collectors.toList());
@@ -519,6 +577,17 @@ public class ExamService {
             throw new BusinessException(404, "考试记录不存在");
         }
         Exam e = examMapper.selectById(rec.getExamId());
+        LoginInfo li = login();
+        if ("STUDENT".equals(li.role)) {
+            if (!rec.getStudentId().equals(li.id)) {
+                throw new BusinessException(403, "无权查看该答卷");
+            }
+            if ("IN_PROGRESS".equals(rec.getStatus())) {
+                throw new BusinessException(400, "考试尚未交卷，不能查看答卷");
+            }
+        } else if ("TEACHER".equals(li.role) && e != null) {
+            courseService.requireOwner(e.getCourseId());
+        }
         Map<String, Object> res = new HashMap<>();
         res.put("id", rec.getId());
         res.put("examId", rec.getExamId());
@@ -536,13 +605,17 @@ public class ExamService {
         for (Map<String, Object> a : parseAnswers(rec.getAnswers())) {
             ansMap.put(Long.valueOf(String.valueOf(a.get("questionId"))), a);
         }
-        List<Map<String, Object>> qs = examQuestions(rec.getExamId(), false);
+        boolean hideAnswer = e != null && "STUDENT".equals(li.role)
+                && !"ENDED".equals(statusOf(e, LocalDateTime.now()));
+        List<Map<String, Object>> qs = examQuestions(rec.getExamId(), hideAnswer);
         for (Map<String, Object> q : qs) {
             Long qid = Long.valueOf(String.valueOf(q.get("questionId")));
             Map<String, Object> a = ansMap.get(qid);
             q.put("myAnswer", a == null ? null : a.get("answer"));
             q.put("myScore", a == null ? null : a.get("score"));
             q.put("correct", a == null ? null : a.get("correct"));
+            q.put("auto", a != null && a.get("auto") != null
+                    ? a.get("auto") : isObjective(String.valueOf(q.get("typeName"))));
         }
         res.put("questions", qs);
         return res;
@@ -554,13 +627,19 @@ public class ExamService {
         if (e == null) {
             throw new BusinessException(404, "考试不存在");
         }
+        courseService.requireOwner(e.getCourseId());
         List<ExamRecord> recs = examRecordMapper.selectList(new LambdaQueryWrapper<ExamRecord>()
                 .eq(ExamRecord::getExamId, examId));
-        List<Long> sids = classIdsOfExam(examId).isEmpty() ? null
-                : classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
-                        .in(ClassStudent::getClassId, classIdsOfExam(examId)))
-                        .stream().map(ClassStudent::getStudentId).distinct().collect(Collectors.toList());
-        long studentCount = sids == null ? 0 : sids.size();
+        List<Long> examClassIds = classIdsOfExam(examId);
+        // 不选班级表示课程全体学生应考；有选班级则按所选班级统计
+        List<Long> targetClassIds = examClassIds.isEmpty()
+                ? courseService.classIdsOfCourse(e.getCourseId()) : examClassIds;
+        long studentCount = 0;
+        if (!targetClassIds.isEmpty()) {
+            studentCount = classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
+                            .in(ClassStudent::getClassId, targetClassIds))
+                    .stream().map(ClassStudent::getStudentId).distinct().count();
+        }
         List<ExamRecord> graded = recs.stream()
                 .filter(r -> r.getFinalScore() != null)
                 .collect(Collectors.toList());

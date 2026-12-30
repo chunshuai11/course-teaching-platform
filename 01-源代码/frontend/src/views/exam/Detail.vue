@@ -105,7 +105,7 @@
             <el-table-column label="操作" width="170" fixed="right" align="center">
               <template #default="{ row }">
                 <el-button size="small" type="primary" link @click="$router.push('/exam/result/' + row.id)">查看答卷</el-button>
-                <el-button v-if="row.status !== 'GRADED'" size="small" type="warning" link @click="openGrade(row)">批改</el-button>
+                <el-button v-if="row.status === 'SUBMITTED'" size="small" type="warning" link @click="openGrade(row)">批改</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -241,7 +241,7 @@ async function load() {
     endTime: exam.value.endTime,
     classIds: exam.value.classIds || []
   })
-  if (exam.value.courseId) {
+  if (canManage.value && exam.value.courseId) {
     types.value = await request.get('/question/type/list', { params: { courseId: exam.value.courseId } })
   }
   if (!canManage.value && exam.value.status !== 'ENDED' && exam.value.myRecord && exam.value.myRecord.status === 'IN_PROGRESS') {
@@ -328,6 +328,10 @@ async function loadAnalysis() {
 }
 
 async function openGrade(row) {
+  if (row.status !== 'SUBMITTED') {
+    ElMessage.info('学生尚未交卷，暂不能批改')
+    return
+  }
   const d = await request.get(`/exam/record/${row.id}`)
   gradingRec.value = d
   gradingQuestions.value = (d.questions || []).filter(q => q.myScore == null && q.auto !== true)

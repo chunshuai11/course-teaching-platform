@@ -35,7 +35,7 @@ public class QuestionController {
 
     // ---- 题型 ----
 
-    @RequireRole
+    @RequireRole({"TEACHER", "ADMIN"})
     @GetMapping("/type/list")
     public Result<?> typeList(@RequestParam Long courseId) {
         return Result.ok(questionService.typeList(courseId));
@@ -68,7 +68,7 @@ public class QuestionController {
 
     // ---- 题目 ----
 
-    @RequireRole
+    @RequireRole({"TEACHER", "ADMIN"})
     @GetMapping("/list")
     public Result<?> list(@RequestParam Long courseId,
                           @RequestParam(required = false) Long typeId,
@@ -79,7 +79,7 @@ public class QuestionController {
         return Result.ok(questionService.questionPage(courseId, typeId, keyword, difficulty, page, size));
     }
 
-    @RequireRole
+    @RequireRole({"TEACHER", "ADMIN"})
     @GetMapping("/{id}")
     public Result<?> get(@PathVariable Long id) {
         return Result.ok(questionService.get(id));
@@ -115,6 +115,23 @@ public class QuestionController {
         List<Long> ids = body.get("ids");
         questionService.batchDelete(ids);
         opLogService.record(request, "题库管理", "批量删除题目", "批量删除题目" + (ids == null ? 0 : ids.size()) + "道");
+        return Result.ok();
+    }
+
+    @RequireRole("TEACHER")
+    @PostMapping("/batchUpdate")
+    public Result<Void> batchUpdate(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        List<Long> ids = new java.util.ArrayList<>();
+        Object raw = body.get("ids");
+        if (raw instanceof List) {
+            for (Object o : (List<?>) raw) {
+                ids.add(Long.valueOf(String.valueOf(o)));
+            }
+        }
+        Long typeId = body.get("typeId") == null ? null : Long.valueOf(String.valueOf(body.get("typeId")));
+        Integer difficulty = body.get("difficulty") == null ? null : Integer.valueOf(String.valueOf(body.get("difficulty")));
+        questionService.batchUpdate(ids, typeId, difficulty);
+        opLogService.record(request, "题库管理", "批量修改题目", "批量修改题目" + ids.size() + "道");
         return Result.ok();
     }
 }

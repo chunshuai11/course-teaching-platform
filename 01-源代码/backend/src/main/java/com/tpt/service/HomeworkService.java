@@ -83,15 +83,22 @@ public class HomeworkService {
             }
             qw.in(Homework::getClassId, myClassIds);
         }
+        LocalDateTime now = LocalDateTime.now();
+        if (StringUtils.isNotBlank(status)) {
+            if ("NOT_STARTED".equals(status)) {
+                qw.gt(Homework::getStartTime, now);
+            } else if ("ENDED".equals(status)) {
+                qw.lt(Homework::getDeadline, now);
+            } else if ("IN_PROGRESS".equals(status)) {
+                qw.and(w -> w.isNull(Homework::getStartTime).or().le(Homework::getStartTime, now));
+                qw.and(w -> w.isNull(Homework::getDeadline).or().ge(Homework::getDeadline, now));
+            }
+        }
         qw.orderByDesc(Homework::getCreatedAt);
         Page<Homework> p = homeworkMapper.selectPage(new Page<>(page, size), qw);
-        LocalDateTime now = LocalDateTime.now();
         List<Map<String, Object>> list = new ArrayList<>();
         for (Homework h : p.getRecords()) {
             String st = statusOf(h, now);
-            if (StringUtils.isNotBlank(status) && !st.equals(status)) {
-                continue;
-            }
             list.add(toListItem(h, st, li));
         }
         Map<String, Object> res = new HashMap<>();
@@ -106,6 +113,10 @@ public class HomeworkService {
             throw new BusinessException(404, "作业不存在");
         }
         LoginInfo li = login();
+        if ("STUDENT".equals(li.role)
+                && !classService.classIdsOfStudent(li.id).contains(h.getClassId())) {
+            throw new BusinessException(403, "你不是该作业所在班级的学生");
+        }
         Map<String, Object> res = new HashMap<>();
         res.put("id", h.getId());
         res.put("title", h.getTitle());
@@ -119,6 +130,8 @@ public class HomeworkService {
         Clazz clazz = clazzMapper.selectById(h.getClassId());
         res.put("courseName", course == null ? "" : course.getName());
         res.put("className", clazz == null ? "" : clazz.getName());
+        res.put("mine", "TEACHER".equals(li.role) && course != null
+                && course.getTeacherId() != null && course.getTeacherId().equals(li.id));
         // 知识点
         List<Long> kpIds = pointLinkMapper.selectList(new LambdaQueryWrapper<PointLink>()
                         .eq(PointLink::getSourceType, "homework").eq(PointLink::getSourceId, id))
@@ -201,12 +214,15 @@ public class HomeworkService {
         if (h == null) {
             throw new BusinessException(404, "作业不存在");
         }
+        if (id != null) {
+            courseService.requireOwner(h.getCourseId());
+        }
         h.setTitle(str(body.get("title")));
         h.setContent(str(body.get("content")));
-        h.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
+        Long courseId = Long.valueOf(String.valueOf(body.get("courseId")));
+        courseService.requireOwner(courseId);
+        h.setCourseId(courseId);
         h.setClassId(Long.valueOf(String.valueOf(body.get("classId"))));
-        // 只能布置在自己授课课程下
-        courseService.requireOwner(h.getCourseId());
         h.setStartTime(body.get("startTime") == null ? null
                 : LocalDateTime.parse(String.valueOf(body.get("startTime")).replace(" ", "T")));
         h.setDeadline(body.get("deadline") == null ? null
@@ -252,7 +268,11 @@ public class HomeworkService {
         if (!myClassIds.contains(h.getClassId())) {
             throw new BusinessException(403, "你不是该作业所在班级的学生");
         }
-        if (h.getDeadline() != null && LocalDateTime.now().isAfter(h.getDeadline())) {
+        LocalDateTime now = LocalDateTime.now();
+        if (h.getStartTime() != null && now.isBefore(h.getStartTime())) {
+            throw new BusinessException(400, "作业尚未开始，无法提交");
+        }
+        if (h.getDeadline() != null && now.isAfter(h.getDeadline())) {
             throw new BusinessException(400, "作业已截止，无法提交");
         }
         if (StringUtils.isBlank(content) && StringUtils.isBlank(attachments)) {

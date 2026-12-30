@@ -119,7 +119,7 @@
             <el-tag v-else type="warning">待批改</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right">
+        <el-table-column v-if="canGrade" label="操作" width="100" fixed="right">
           <template #default="{ row }">
             <el-button size="small" type="primary" @click="openGrade(row)">批改</el-button>
           </template>
@@ -175,6 +175,7 @@ import { useUserStore } from '../../store/user'
 const route = useRoute()
 const store = useUserStore()
 const isStudent = computed(() => store.role === 'STUDENT')
+const canGrade = computed(() => store.role === 'TEACHER' && data.value.mine === true)
 const data = ref({})
 const submitContent = ref('')
 const submitting = ref(false)
@@ -236,6 +237,10 @@ async function submit() {
 }
 
 function openGrade(row) {
+  if (!canGrade.value) {
+    ElMessage.warning('只有本课程的授课教师可以批改')
+    return
+  }
   Object.assign(grading, {
     id: row.id,
     studentName: row.studentName,

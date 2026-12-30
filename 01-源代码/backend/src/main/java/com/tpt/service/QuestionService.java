@@ -71,6 +71,9 @@ public class QuestionService {
         if (t == null) {
             throw new BusinessException(404, "题型不存在");
         }
+        if (id != null) {
+            courseService.requireOwner(t.getCourseId());
+        }
         t.setCourseId(courseId);
         t.setName(name.trim());
         t.setDescription(str(body.get("description")));
@@ -146,8 +149,12 @@ public class QuestionService {
         if (q == null) {
             throw new BusinessException(404, "题目不存在");
         }
-        q.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
-        courseService.requireOwner(q.getCourseId());
+        if (id != null) {
+            courseService.requireOwner(q.getCourseId());
+        }
+        Long courseId = Long.valueOf(String.valueOf(body.get("courseId")));
+        courseService.requireOwner(courseId);
+        q.setCourseId(courseId);
         q.setTypeId(Long.valueOf(String.valueOf(body.get("typeId"))));
         q.setStem(str(body.get("stem")));
         q.setOptions(str(body.get("options")));
@@ -188,6 +195,38 @@ public class QuestionService {
     public void batchDelete(List<Long> ids) {
         for (Long id : ids) {
             delete(id);
+        }
+    }
+
+    /** 题目批量操作：批量修改难度 / 批量改题型 */
+    @Transactional
+    public void batchUpdate(List<Long> ids, Long typeId, Integer difficulty) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(400, "请选择题目");
+        }
+        if (typeId == null && difficulty == null) {
+            throw new BusinessException(400, "请选择要修改的内容");
+        }
+        if (difficulty != null && (difficulty < 1 || difficulty > 3)) {
+            throw new BusinessException(400, "难度只能是1-3");
+        }
+        for (Long id : ids) {
+            Question q = questionMapper.selectById(id);
+            if (q == null) {
+                throw new BusinessException(404, "题目不存在: " + id);
+            }
+            courseService.requireOwner(q.getCourseId());
+            if (typeId != null) {
+                QuestionType t = questionTypeMapper.selectById(typeId);
+                if (t == null || !q.getCourseId().equals(t.getCourseId())) {
+                    throw new BusinessException(400, "目标题型不存在或不属于该课程");
+                }
+                q.setTypeId(typeId);
+            }
+            if (difficulty != null) {
+                q.setDifficulty(difficulty);
+            }
+            questionMapper.updateById(q);
         }
     }
 

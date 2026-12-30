@@ -1,0 +1,41 @@
+﻿server:
+  port: 8080
+
+spring:
+  application:
+    name: teaching-platform
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/teaching_platform?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    username: root
+    password: 12345678
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:schema.sql
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+    banner: false
+
+tpt:
+  jwt:
+    secret: tpt-course-teaching-platform-2026-secret-key
+    expire-hours: 168
+  ai:
+    enabled: true
+    base-url: https://api.deepseek.com
+    api-key: ""
+    model: deepseek-chat
+  judge:
+    work-dir: ./judge-work
+    sandbox-enabled: false
+  upload-dir: ./uploads

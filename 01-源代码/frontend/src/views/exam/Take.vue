@@ -89,6 +89,11 @@ function tick() {
 }
 
 async function load() {
+  // 重新加载（例如开始考试后再次 load）时先清掉旧定时器，避免双倍倒计时
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
   exam.value = await request.get(`/exam/${route.params.id}`)
   // 初始化答案
   for (const q of exam.value.questions) {
@@ -98,7 +103,9 @@ async function load() {
   }
   if (exam.value.myRecord && exam.value.myRecord.startTime) {
     const start = new Date(exam.value.myRecord.startTime.replace(/-/g, '/'))
-    const limit = start.getTime() + exam.value.duration * 60000
+    let limit = start.getTime() + exam.value.duration * 60000
+    const end = new Date((exam.value.endTime || '').replace(/-/g, '/')).getTime()
+    if (!Number.isNaN(end)) limit = Math.min(limit, end)
     remainSeconds.value = Math.max(0, Math.floor((limit - Date.now()) / 1000))
   } else {
     const end = new Date(exam.value.endTime.replace(/-/g, '/'))
@@ -147,11 +154,8 @@ onMounted(async () => {
   // 若无记录则自动开始；未开考等情况由后端拦截提示并返回列表
   if (!exam.value.myRecord) {
     try {
-      const start = await request.post(`/exam/${route.params.id}/start`)
+      await request.post(`/exam/${route.params.id}/start`)
       await load()
-      if (start.remainMinutes != null) {
-        remainSeconds.value = Math.max(0, start.remainMinutes * 60)
-      }
     } catch (e) {
       router.replace('/exam/list')
       return

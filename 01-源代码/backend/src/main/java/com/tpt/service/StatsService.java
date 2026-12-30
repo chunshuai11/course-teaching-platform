@@ -147,10 +147,14 @@ public class StatsService {
         res.put("pendingHomeworkCount", pendingHomework);
         long pendingExam = 0;
         if (!myCourseIds.isEmpty()) {
-            pendingExam = examRecordMapper.selectCount(new LambdaQueryWrapper<ExamRecord>()
-                    .in(ExamRecord::getExamId, examMapper.selectList(new LambdaQueryWrapper<Exam>()
-                            .in(Exam::getCourseId, myCourseIds)).stream().map(Exam::getId).collect(Collectors.toList()))
-                    .eq(ExamRecord::getStatus, "SUBMITTED"));
+            List<Long> myExamIds = examMapper.selectList(new LambdaQueryWrapper<Exam>()
+                            .in(Exam::getCourseId, myCourseIds))
+                    .stream().map(Exam::getId).collect(Collectors.toList());
+            if (!myExamIds.isEmpty()) {
+                pendingExam = examRecordMapper.selectCount(new LambdaQueryWrapper<ExamRecord>()
+                        .in(ExamRecord::getExamId, myExamIds)
+                        .eq(ExamRecord::getStatus, "SUBMITTED"));
+            }
         }
         res.put("pendingExamCount", pendingExam);
         // 最近作业

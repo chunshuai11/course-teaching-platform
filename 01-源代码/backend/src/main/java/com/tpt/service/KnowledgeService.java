@@ -71,6 +71,9 @@ public class KnowledgeService {
         if (c == null) {
             throw new BusinessException(404, "章节不存在");
         }
+        if (id != null) {
+            courseService.requireOwner(c.getCourseId());
+        }
         String name = str(body.get("name"));
         if (StringUtils.isBlank(name)) {
             throw new BusinessException(400, "章节名称不能为空");
@@ -140,6 +143,9 @@ public class KnowledgeService {
         KnowledgePoint p = id == null ? new KnowledgePoint() : pointMapper.selectById(id);
         if (p == null) {
             throw new BusinessException(404, "知识点不存在");
+        }
+        if (id != null) {
+            courseService.requireOwner(p.getCourseId());
         }
         String name = str(body.get("name"));
         if (StringUtils.isBlank(name)) {

@@ -104,8 +104,9 @@ public class CourseService {
             Map<String, Object> m = toMap(c);
             User t = c.getTeacherId() == null ? null : teachers.get(c.getTeacherId());
             m.put("teacherName", t == null ? "" : t.getRealName());
-            Long studentCount = classStudentMapper.selectCount(new LambdaQueryWrapper<ClassStudent>()
-                    .in(ClassStudent::getClassId, classIdsOfCourse(c.getId())));
+            List<Long> classIds = classIdsOfCourse(c.getId());
+            Long studentCount = classIds.isEmpty() ? 0L : classStudentMapper.selectCount(
+                    new LambdaQueryWrapper<ClassStudent>().in(ClassStudent::getClassId, classIds));
             m.put("studentCount", studentCount);
             res.add(m);
         }
@@ -170,17 +171,22 @@ public class CourseService {
         }
         c.setName(str(body.get("name")));
         c.setCode(str(body.get("code")));
-        c.setTeacherId(body.get("teacherId") == null ? null : Long.valueOf(String.valueOf(body.get("teacherId"))));
+        Long requestedTeacherId = body.get("teacherId") == null
+                ? null : Long.valueOf(String.valueOf(body.get("teacherId")));
+        if (requestedTeacherId != null) {
+            User teacher = userMapper.selectById(requestedTeacherId);
+            if (teacher == null || !"TEACHER".equals(teacher.getRole())) {
+                throw new BusinessException(400, "授课教师必须是有效的教师账号");
+            }
+            c.setTeacherId(requestedTeacherId);
+        } else if (c.getTeacherId() == null) {
+            c.setTeacherId(UserContext.userId());
+        }
         c.setIntro(str(body.get("intro")));
         c.setOutline(str(body.get("outline")));
         c.setStatus(StringUtils.defaultIfBlank(str(body.get("status")), "OPEN"));
         if (c.getName() == null || c.getName().trim().isEmpty()) {
             throw new BusinessException(400, "课程名称不能为空");
-        }
-        // 教师创建的课程归属自己
-        LoginUserHolder holder = new LoginUserHolder();
-        if ("TEACHER".equals(holder.role)) {
-            c.setTeacherId(holder.id);
         }
         if (c.getId() == null) {
             courseMapper.insert(c);
@@ -272,6 +278,19 @@ public class CourseService {
         return courseClassMapper.selectList(new LambdaQueryWrapper<CourseClass>()
                         .eq(CourseClass::getCourseId, courseId))
                 .stream().map(CourseClass::getClassId).collect(Collectors.toList());
+    }
+
+    /** 学生所在班级关联的课程 id（用于学生端数据范围过滤） */
+    public List<Long> courseIdsOfStudent(Long studentId) {
+        List<Long> myClassIds = classStudentMapper.selectList(
+                        new LambdaQueryWrapper<ClassStudent>().eq(ClassStudent::getStudentId, studentId))
+                .stream().map(ClassStudent::getClassId).collect(Collectors.toList());
+        if (myClassIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return courseClassMapper.selectList(new LambdaQueryWrapper<CourseClass>()
+                        .in(CourseClass::getClassId, myClassIds))
+                .stream().map(CourseClass::getCourseId).distinct().collect(Collectors.toList());
     }
 
     /** 学生是否选修该课程(在其班级关联中) */

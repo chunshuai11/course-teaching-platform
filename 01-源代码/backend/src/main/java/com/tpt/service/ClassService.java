@@ -146,6 +146,33 @@ public class ClassService {
         }
     }
 
+    /** 批量导入学生：本班班主任或该班所属课程的授课教师都可以操作 */
+    private void requireImportPermission(Long classId) {
+        com.tpt.common.LoginUser lu = UserContext.get();
+        if ("ADMIN".equals(lu.getRole())) {
+            return;
+        }
+        Clazz c = clazzMapper.selectById(classId);
+        if (c == null) {
+            throw new BusinessException(404, "班级不存在");
+        }
+        if (c.getHeadTeacherId() != null && c.getHeadTeacherId().equals(lu.getId())) {
+            return;
+        }
+        List<Long> courseIds = courseClassMapper.selectList(new LambdaQueryWrapper<CourseClass>()
+                        .eq(CourseClass::getClassId, classId))
+                .stream().map(CourseClass::getCourseId).collect(Collectors.toList());
+        if (!courseIds.isEmpty()) {
+            Long count = courseMapper.selectCount(new LambdaQueryWrapper<Course>()
+                    .in(Course::getId, courseIds)
+                    .eq(Course::getTeacherId, lu.getId()));
+            if (count != null && count > 0) {
+                return;
+            }
+        }
+        throw new BusinessException(403, "只有本班班主任或本课程授课教师可以导入学生名单");
+    }
+
     public Long save(Long id, Map<String, Object> body) {
         if (id != null) {
             requireOwner(id);
@@ -167,12 +194,16 @@ public class ClassService {
         c.setName(name.trim());
         c.setGrade(str(body.get("grade")));
         c.setMajor(str(body.get("major")));
-        c.setHeadTeacherId(body.get("headTeacherId") == null ? null
-                : Long.valueOf(String.valueOf(body.get("headTeacherId"))));
-        // 教师创建的班级班主任为自己
-        com.tpt.common.LoginUser lu = com.tpt.common.UserContext.get();
-        if ("TEACHER".equals(lu.getRole())) {
-            c.setHeadTeacherId(lu.getId());
+        Long headTeacherId = body.get("headTeacherId") == null ? null
+                : Long.valueOf(String.valueOf(body.get("headTeacherId")));
+        if (headTeacherId != null) {
+            User headTeacher = userMapper.selectById(headTeacherId);
+            if (headTeacher == null || !"TEACHER".equals(headTeacher.getRole())) {
+                throw new BusinessException(400, "班主任必须是有效的教师账号");
+            }
+            c.setHeadTeacherId(headTeacherId);
+        } else if (c.getHeadTeacherId() == null) {
+            c.setHeadTeacherId(UserContext.userId());
         }
         if (c.getId() == null) {
             clazzMapper.insert(c);
@@ -239,7 +270,7 @@ public class ClassService {
 
     /** 批量导入学生名单并建立学生账号 */
     public Map<String, Object> importStudents(Long classId, List<Map<String, String>> rows) {
-        requireOwner(classId);
+        requireImportPermission(classId);
         if (clazzMapper.selectById(classId) == null) {
             throw new BusinessException(404, "班级不存在");
         }

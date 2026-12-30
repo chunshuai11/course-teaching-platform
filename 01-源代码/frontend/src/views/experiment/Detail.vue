@@ -34,7 +34,7 @@
       </div>
     </div>
 
-    <div v-if="result" class="page-card">
+    <div v-if="result" ref="resultRef" class="page-card">
       <h3>评测结果</h3>
       <el-alert :type="resultType(result.status)" :closable="false" style="margin: 10px 0">
         <template #title>
@@ -77,6 +77,11 @@
         </el-table-column>
         <el-table-column prop="score" label="得分" width="80" />
         <el-table-column prop="submitTime" label="提交时间" width="170" />
+        <el-table-column label="操作" width="100" align="center">
+          <template #default="{ row }">
+            <el-button size="small" type="primary" link @click="viewSubmissionResult(row)">查看结果</el-button>
+          </template>
+        </el-table-column>
       </el-table>
       <el-empty v-if="!(data.submissions || []).length" description="暂无提交记录" :image-size="60" />
     </div>
@@ -84,7 +89,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../../api/request'
@@ -98,6 +103,7 @@ const data = ref({})
 const code = ref('')
 const running = ref(false)
 const result = ref(null)
+const resultRef = ref(null)
 
 const testCases = computed(() => {
   try {
@@ -142,6 +148,23 @@ async function run(save) {
     }
   } finally {
     running.value = false
+  }
+}
+
+async function viewSubmissionResult(row) {
+  if (!row.result) {
+    ElMessage.info('该提交没有详细评测结果')
+    return
+  }
+  try {
+    result.value = typeof row.result === 'string' ? JSON.parse(row.result) : row.result
+  } catch (e) {
+    ElMessage.error('评测结果数据格式异常')
+    return
+  }
+  await nextTick()
+  if (resultRef.value) {
+    resultRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 }
 

@@ -54,6 +54,16 @@ public class ExperimentService {
         if (courseId != null) {
             qw.eq(Experiment::getCourseId, courseId);
         }
+        if ("STUDENT".equals(UserContext.get().getRole())) {
+            List<Long> myCourseIds = courseService.courseIdsOfStudent(UserContext.userId());
+            if (myCourseIds.isEmpty()) {
+                Map<String, Object> empty = new HashMap<>();
+                empty.put("total", 0L);
+                empty.put("list", new ArrayList<>());
+                return empty;
+            }
+            qw.in(Experiment::getCourseId, myCourseIds);
+        }
         qw.orderByDesc(Experiment::getCreatedAt);
         Page<Experiment> p = experimentMapper.selectPage(new Page<>(page, size), qw);
         Long studentId = "STUDENT".equals(UserContext.get().getRole()) ? UserContext.userId() : null;
@@ -98,6 +108,10 @@ public class ExperimentService {
         Experiment e = experimentMapper.selectById(id);
         if (e == null) {
             throw new BusinessException(404, "实验不存在");
+        }
+        if ("STUDENT".equals(UserContext.get().getRole())
+                && !courseService.courseIdsOfStudent(UserContext.userId()).contains(e.getCourseId())) {
+            throw new BusinessException(403, "你未参加该课程的实验");
         }
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("id", e.getId());
@@ -160,13 +174,37 @@ public class ExperimentService {
         if (e == null) {
             throw new BusinessException(404, "实验不存在");
         }
+        if (id != null) {
+            courseService.requireOwner(e.getCourseId());
+        }
         e.setTitle(str(body.get("title")));
         e.setDescription(str(body.get("description")));
-        e.setCourseId(Long.valueOf(String.valueOf(body.get("courseId"))));
-        courseService.requireOwner(e.getCourseId());
+        Long courseId = Long.valueOf(String.valueOf(body.get("courseId")));
+        courseService.requireOwner(courseId);
+        e.setCourseId(courseId);
         e.setLanguage(StringUtils.defaultIfBlank(str(body.get("language")), "java"));
         e.setStarterCode(str(body.get("starterCode")));
-        e.setTestCases(str(body.get("testCases")));
+        String testCases = str(body.get("testCases"));
+        if (StringUtils.isNotBlank(testCases)) {
+            try {
+                Object parsed = MAPPER.readValue(testCases, Object.class);
+                if (!(parsed instanceof List)) {
+                    throw new IllegalArgumentException("not array");
+                }
+                for (Object item : (List<?>) parsed) {
+                    if (!(item instanceof Map)) {
+                        throw new IllegalArgumentException("not object");
+                    }
+                    Map<?, ?> tc = (Map<?, ?>) item;
+                    if (!tc.containsKey("input") || !tc.containsKey("expected")) {
+                        throw new IllegalArgumentException("missing input/expected");
+                    }
+                }
+            } catch (Exception ex) {
+                throw new BusinessException(400, "测试用例JSON格式错误，需为 [{input, expected}] 数组");
+            }
+        }
+        e.setTestCases(testCases);
         e.setTimeLimitMs(body.get("timeLimitMs") == null ? 5000
                 : Integer.valueOf(String.valueOf(body.get("timeLimitMs"))));
         if (StringUtils.isBlank(e.getTitle())) {
@@ -202,6 +240,10 @@ public class ExperimentService {
         Experiment e = experimentMapper.selectById(id);
         if (e == null) {
             throw new BusinessException(404, "实验不存在");
+        }
+        if ("STUDENT".equals(UserContext.get().getRole())
+                && !courseService.courseIdsOfStudent(UserContext.userId()).contains(e.getCourseId())) {
+            throw new BusinessException(403, "你未参加该课程的实验");
         }
         if (StringUtils.isBlank(code)) {
             throw new BusinessException(400, "代码不能为空");
