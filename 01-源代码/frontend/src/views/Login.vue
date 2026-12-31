@@ -1,195 +1,153 @@
 <template>
   <main class="login-page">
-    <section class="login-shell">
-      <!-- 平台介绍 -->
-      <aside class="brand-panel" aria-label="平台介绍">
-        <div class="brand-top">
-          <div class="brand-logo"><el-icon><Reading /></el-icon></div>
-          <div class="brand-word">
-            <strong>课程智慧教学平台</strong>
-            <span>教学 · 学习 · 管理</span>
-          </div>
+    <section class="login-card">
+      <header class="brand-head">
+        <div class="brand-mark"><el-icon><Reading /></el-icon></div>
+        <div class="brand-text">
+          <strong>课程智慧教学平台</strong>
+          <span>教学 · 学习 · 管理</span>
         </div>
+      </header>
 
-        <div class="brand-copy">
-          <p class="brand-overline">课程教学一体化平台</p>
-          <h1>教与学，<br />都在这里。</h1>
-          <p class="brand-desc">
-            课程、班级、作业、考试、实验与知识图谱，教师和学生在同一个平台完成教学过程。
-          </p>
+      <div class="auth-tabs" role="tablist" aria-label="登录或注册">
+        <button
+          type="button"
+          role="tab"
+          class="auth-tab"
+          :class="{ active: tab === 'login' }"
+          :aria-selected="tab === 'login'"
+          @click="tab = 'login'"
+        >
+          登录
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="auth-tab"
+          :class="{ active: tab === 'register' }"
+          :aria-selected="tab === 'register'"
+          @click="tab = 'register'"
+        >
+          教师注册
+        </button>
+      </div>
+
+      <div class="auth-heading">
+        <h2>{{ tab === 'login' ? '欢迎登录' : '注册教师账号' }}</h2>
+        <p>{{ tab === 'login' ? '使用平台账号进入教学工作台' : '填写基本信息，注册后即可登录使用' }}</p>
+      </div>
+
+      <el-form v-if="tab === 'login'" :model="form" class="auth-form" @keyup.enter="onLogin">
+        <div class="field">
+          <label for="login-username">账号</label>
+          <el-input
+            id="login-username"
+            v-model="form.username"
+            size="large"
+            placeholder="用户名 / 学号"
+            :prefix-icon="User"
+            autocomplete="username"
+          />
         </div>
-
-        <ul class="module-list">
-          <li>
-            <span>01</span>
-            <div><strong>课程与班级</strong><small>教学班、学生名单与课程资料</small></div>
-          </li>
-          <li>
-            <span>02</span>
-            <div><strong>作业与考试</strong><small>发布、提交、批改与成绩分析</small></div>
-          </li>
-          <li>
-            <span>03</span>
-            <div><strong>题库与知识图谱</strong><small>题型、题目与章节知识点</small></div>
-          </li>
-          <li>
-            <span>04</span>
-            <div><strong>实验与在线评测</strong><small>编程实验、编译运行与测试用例</small></div>
-          </li>
-        </ul>
-
-        <div class="brand-foot">
-          <span>教师</span><i></i><span>学生</span><i></i><span>管理员</span>
+        <div class="field">
+          <label for="login-password">密码</label>
+          <el-input
+            id="login-password"
+            v-model="form.password"
+            type="password"
+            size="large"
+            placeholder="请输入密码"
+            :prefix-icon="Lock"
+            show-password
+            autocomplete="current-password"
+          />
         </div>
-      </aside>
-
-      <!-- 登录 / 注册面板 -->
-      <section class="auth-panel">
-        <div class="auth-mobile-brand">
-          <div class="brand-logo"><el-icon><Reading /></el-icon></div>
-          <span>课程智慧教学平台</span>
+        <div class="form-extra">
+          <el-checkbox v-model="remember">记住用户名</el-checkbox>
+          <span class="form-hint">忘记密码请联系管理员</span>
         </div>
+        <el-button class="submit-btn" size="large" :loading="loading" @click="onLogin">
+          登 录
+          <el-icon v-if="!loading"><ArrowRight /></el-icon>
+        </el-button>
+      </el-form>
 
-        <div class="auth-tabs" role="tablist" aria-label="登录或注册">
-          <button
-            type="button"
-            role="tab"
-            class="auth-tab"
-            :class="{ active: tab === 'login' }"
-            :aria-selected="tab === 'login'"
-            @click="tab = 'login'"
-          >
-            登录
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="auth-tab"
-            :class="{ active: tab === 'register' }"
-            :aria-selected="tab === 'register'"
-            @click="tab = 'register'"
-          >
-            教师注册
-          </button>
-        </div>
-
-        <div class="auth-heading">
-          <h2>{{ tab === 'login' ? '欢迎登录' : '注册教师账号' }}</h2>
-          <p>{{ tab === 'login' ? '使用平台账号进入教学工作台' : '填写基本信息，注册后即可登录使用' }}</p>
-        </div>
-
-        <el-form v-if="tab === 'login'" :model="form" class="auth-form" @keyup.enter="onLogin">
+      <el-form v-else :model="regForm" class="auth-form" @keyup.enter="onRegister">
+        <div class="field-row">
           <div class="field">
-            <label for="login-username">账号</label>
+            <label for="reg-username">用户名</label>
             <el-input
-              id="login-username"
-              v-model="form.username"
+              id="reg-username"
+              v-model="regForm.username"
               size="large"
-              placeholder="用户名 / 学号"
+              placeholder="登录用户名"
               :prefix-icon="User"
               autocomplete="username"
             />
           </div>
           <div class="field">
-            <label for="login-password">密码</label>
+            <label for="reg-real-name">姓名</label>
             <el-input
-              id="login-password"
-              v-model="form.password"
-              type="password"
+              id="reg-real-name"
+              v-model="regForm.realName"
               size="large"
-              placeholder="请输入密码"
-              :prefix-icon="Lock"
-              show-password
-              autocomplete="current-password"
+              placeholder="真实姓名"
+              :prefix-icon="Postcard"
+              autocomplete="name"
             />
-          </div>
-          <div class="form-extra">
-            <el-checkbox v-model="remember">记住用户名</el-checkbox>
-            <span class="form-hint">忘记密码请联系管理员</span>
-          </div>
-          <el-button class="submit-btn" size="large" :loading="loading" @click="onLogin">
-            登 录
-            <el-icon v-if="!loading"><ArrowRight /></el-icon>
-          </el-button>
-        </el-form>
-
-        <el-form v-else :model="regForm" class="auth-form" @keyup.enter="onRegister">
-          <div class="field-row">
-            <div class="field">
-              <label for="reg-username">用户名</label>
-              <el-input
-                id="reg-username"
-                v-model="regForm.username"
-                size="large"
-                placeholder="登录用户名"
-                :prefix-icon="User"
-                autocomplete="username"
-              />
-            </div>
-            <div class="field">
-              <label for="reg-real-name">姓名</label>
-              <el-input
-                id="reg-real-name"
-                v-model="regForm.realName"
-                size="large"
-                placeholder="真实姓名"
-                :prefix-icon="Postcard"
-                autocomplete="name"
-              />
-            </div>
-          </div>
-          <div class="field">
-            <label for="reg-password">密码</label>
-            <el-input
-              id="reg-password"
-              v-model="regForm.password"
-              type="password"
-              size="large"
-              placeholder="至少 6 位"
-              :prefix-icon="Lock"
-              show-password
-              autocomplete="new-password"
-            />
-          </div>
-          <div class="field">
-            <label for="reg-email">邮箱 <small>选填</small></label>
-            <el-input
-              id="reg-email"
-              v-model="regForm.email"
-              size="large"
-              placeholder="name@example.com"
-              :prefix-icon="Message"
-              autocomplete="email"
-            />
-          </div>
-          <el-button class="submit-btn" size="large" :loading="regLoading" @click="onRegister">
-            注册教师账号
-            <el-icon v-if="!regLoading"><ArrowRight /></el-icon>
-          </el-button>
-        </el-form>
-
-        <div v-if="tab === 'login'" class="demo-panel">
-          <div class="demo-title">
-            <span>演示账号</span>
-            <small>点击即可填入</small>
-          </div>
-          <div class="demo-grid">
-            <button
-              v-for="item in demoAccounts"
-              :key="item.username"
-              type="button"
-              class="demo-card"
-              @click="fillDemo(item)"
-            >
-              <span class="demo-label">{{ item.label }}</span>
-              <span class="demo-user">{{ item.username }}</span>
-              <small>{{ item.password }}</small>
-            </button>
           </div>
         </div>
+        <div class="field">
+          <label for="reg-password">密码</label>
+          <el-input
+            id="reg-password"
+            v-model="regForm.password"
+            type="password"
+            size="large"
+            placeholder="至少 6 位"
+            :prefix-icon="Lock"
+            show-password
+            autocomplete="new-password"
+          />
+        </div>
+        <div class="field">
+          <label for="reg-email">邮箱 <small>选填</small></label>
+          <el-input
+            id="reg-email"
+            v-model="regForm.email"
+            size="large"
+            placeholder="name@example.com"
+            :prefix-icon="Message"
+            autocomplete="email"
+          />
+        </div>
+        <el-button class="submit-btn" size="large" :loading="regLoading" @click="onRegister">
+          注册教师账号
+          <el-icon v-if="!regLoading"><ArrowRight /></el-icon>
+        </el-button>
+      </el-form>
 
-        <p class="auth-footer">© 课程智慧教学平台</p>
-      </section>
+      <div v-if="tab === 'login'" class="demo-panel">
+        <div class="demo-title">
+          <span>演示账号</span>
+          <small>点击即可填入</small>
+        </div>
+        <div class="demo-grid">
+          <button
+            v-for="item in demoAccounts"
+            :key="item.username"
+            type="button"
+            class="demo-card"
+            @click="fillDemo(item)"
+          >
+            <span class="demo-label">{{ item.label }}</span>
+            <span class="demo-user">{{ item.username }}</span>
+            <small>{{ item.password }}</small>
+          </button>
+        </div>
+      </div>
+
+      <p class="auth-footer">© 课程智慧教学平台</p>
     </section>
   </main>
 </template>
@@ -276,220 +234,67 @@ async function onRegister() {
 
 <style scoped>
 .login-page {
-  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px 24px;
-  overflow: hidden;
+  padding: 32px 20px;
   color: #223246;
   background-color: #edf3f9;
   background-image:
-    radial-gradient(circle at 10% 10%, rgba(188, 212, 236, 0.55), transparent 35%),
-    radial-gradient(circle at 96% 95%, rgba(162, 197, 227, 0.46), transparent 38%);
+    radial-gradient(circle at 12% 12%, rgba(188, 212, 236, 0.55), transparent 34%),
+    radial-gradient(circle at 94% 90%, rgba(177, 204, 229, 0.48), transparent 36%);
 }
 
-.login-shell {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 480px;
-  width: min(1120px, 100%);
-  min-height: 660px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 26px;
-  background: #fff;
-  box-shadow: 0 30px 70px rgba(27, 58, 91, 0.18);
+.login-card {
+  width: min(440px, 100%);
+  padding: 32px 36px 26px;
+  border: 1px solid #e5edf5;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(29, 54, 87, 0.14);
 }
 
-.brand-panel {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  min-height: 660px;
-  padding: 42px 46px 34px;
-  overflow: hidden;
-  color: #fff;
-  background: linear-gradient(155deg, #1d3657 0%, #244c75 100%);
-}
-
-.brand-panel::after {
-  content: '教';
-  position: absolute;
-  right: -16px;
-  bottom: -142px;
-  z-index: -1;
-  color: rgba(255, 255, 255, 0.045);
-  font-family: 'Songti SC', 'STSong', SimSun, serif;
-  font-size: 430px;
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.brand-top {
+.brand-head {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 24px;
 }
 
-.brand-logo {
+.brand-mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 11px;
-  color: #1e3a5f;
-  background: #f2ead8;
-  font-size: 21px;
+  color: #f2ead8;
+  background: #1d3657;
+  font-size: 22px;
 }
 
-.brand-word strong {
+.brand-text strong {
   display: block;
-  color: #f6f9fd;
-  font-size: 16.5px;
+  color: #1b2d42;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.3px;
 }
 
-.brand-word span {
+.brand-text span {
   display: block;
   margin-top: 3px;
-  color: rgba(217, 231, 245, 0.65);
-  font-size: 10.5px;
+  color: #8a9bad;
+  font-size: 11px;
   letter-spacing: 1.6px;
-}
-
-.brand-copy {
-  margin-top: 56px;
-}
-
-.brand-overline {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 14px;
-  color: #e1c583;
-  font-size: 12px;
-  letter-spacing: 2px;
-}
-
-.brand-overline::before {
-  content: '';
-  width: 24px;
-  height: 1px;
-  background: #e1c583;
-}
-
-.brand-copy h1 {
-  margin: 0 0 20px;
-  color: #f7f9fc;
-  font-size: clamp(40px, 4vw, 56px);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0;
-}
-
-.brand-desc {
-  max-width: 470px;
-  margin: 0;
-  color: #bfd1e5;
-  font-size: 14px;
-  line-height: 1.9;
-}
-
-.module-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 28px;
-  margin: 34px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.module-list li {
-  display: flex;
-  gap: 12px;
-  min-width: 0;
-  padding: 13px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.module-list li > span {
-  flex: none;
-  width: 20px;
-  padding-top: 2px;
-  color: #dcbd7b;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 12px;
-}
-
-.module-list strong {
-  display: block;
-  margin-bottom: 3px;
-  color: #f1f6fc;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.module-list small {
-  display: block;
-  color: rgba(190, 211, 232, 0.68);
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.brand-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 28px;
-  color: rgba(190, 210, 230, 0.72);
-  font-size: 12px;
-}
-
-.brand-foot i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #dcbd7b;
-}
-
-.auth-panel {
-  display: flex;
-  flex-direction: column;
-  padding: 40px 44px 28px;
-  color: #1f2f43;
-  background: #ffffff;
-}
-
-.auth-mobile-brand {
-  display: none;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 22px;
-  color: #1d3657;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.auth-mobile-brand .brand-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  font-size: 18px;
 }
 
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  margin-bottom: 26px;
+  margin-bottom: 22px;
   padding: 4px;
   border-radius: 12px;
   background: #edf3f9;
@@ -519,15 +324,14 @@ async function onRegister() {
 }
 
 .auth-heading {
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .auth-heading h2 {
   margin: 0 0 7px;
   color: #1b2d42;
-  font-size: 27px;
+  font-size: 26px;
   font-weight: 700;
-  letter-spacing: 0;
 }
 
 .auth-heading p {
@@ -671,10 +475,6 @@ async function onRegister() {
   transform: translateY(-1px);
 }
 
-.submit-btn.el-button:active {
-  transform: translateY(0);
-}
-
 .submit-btn .el-icon {
   margin: 0;
   font-size: 16px;
@@ -755,50 +555,25 @@ async function onRegister() {
 }
 
 .auth-footer {
-  margin: auto 0 0;
-  padding-top: 22px;
+  margin: 22px 0 0;
   color: #8fa0b1;
   font-size: 11px;
   text-align: center;
 }
 
-@media (max-width: 1060px) {
-  .login-shell {
-    display: block;
-    width: min(480px, 100%);
-    min-height: 0;
-    border-radius: 24px;
-  }
-
-  .brand-panel {
-    display: none;
-  }
-
-  .auth-panel {
-    min-height: 0;
-  }
-
-  .auth-mobile-brand {
-    display: flex;
-  }
-}
-
 @media (max-width: 560px) {
   .login-page {
     align-items: flex-start;
-    padding: 16px;
+    padding: 18px 16px;
   }
 
-  .login-shell {
-    border-radius: 20px;
-  }
-
-  .auth-panel {
-    padding: 30px 22px 22px;
+  .login-card {
+    padding: 28px 22px 22px;
+    border-radius: 18px;
   }
 
   .auth-heading h2 {
-    font-size: 25px;
+    font-size: 24px;
   }
 
   .field-row {
