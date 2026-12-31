@@ -190,14 +190,21 @@ public class CourseService {
         c.setCode(str(body.get("code")));
         Long requestedTeacherId = body.get("teacherId") == null
                 ? null : Long.valueOf(String.valueOf(body.get("teacherId")));
-        if (requestedTeacherId != null) {
+        LoginUserHolder holder = new LoginUserHolder();
+        if ("TEACHER".equals(holder.role)) {
+            // 普通教师只能创建/维护自己的课程，不能把课程指派给其他教师
+            if (requestedTeacherId != null && !requestedTeacherId.equals(holder.id)) {
+                throw new BusinessException(403, "授课教师只能为当前登录教师");
+            }
+            c.setTeacherId(holder.id);
+        } else if (requestedTeacherId != null) {
             User teacher = userMapper.selectById(requestedTeacherId);
             if (teacher == null || !"TEACHER".equals(teacher.getRole())) {
                 throw new BusinessException(400, "授课教师必须是有效的教师账号");
             }
             c.setTeacherId(requestedTeacherId);
         } else if (c.getTeacherId() == null) {
-            c.setTeacherId(UserContext.userId());
+            c.setTeacherId(holder.id);
         }
         c.setIntro(str(body.get("intro")));
         c.setOutline(str(body.get("outline")));

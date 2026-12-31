@@ -9,9 +9,7 @@
         <el-input v-model="form.code" placeholder="如 CS101" />
       </el-form-item>
       <el-form-item label="授课教师">
-        <el-select v-model="form.teacherId" placeholder="选择授课教师" style="width: 300px">
-          <el-option v-for="t in teachers" :key="t.id" :label="t.realName" :value="t.id" />
-        </el-select>
+        <span class="teacher-readonly">{{ store.user?.realName || '当前登录教师' }}（当前登录账号）</span>
       </el-form-item>
       <el-form-item label="关联班级">
         <el-select v-model="form.classIds" multiple placeholder="选择班级(可多选)" style="width: 100%">
@@ -44,18 +42,18 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../../api/request'
 import RichEditor from '../../components/RichEditor.vue'
+import { useUserStore } from '../../store/user'
 
 const route = useRoute()
 const router = useRouter()
+const store = useUserStore()
 const isEdit = computed(() => !!route.params.id)
 const saving = ref(false)
-const teachers = ref([])
 const classes = ref([])
 const form = reactive({ name: '', code: '', teacherId: null, classIds: [], status: 'OPEN', intro: '', outline: '' })
 
 onMounted(async () => {
-  const [ts, cs] = await Promise.all([request.get('/user/teachers'), request.get('/class/all')])
-  teachers.value = ts
+  const cs = await request.get('/class/all')
   classes.value = cs
   if (isEdit.value) {
     const d = await request.get(`/course/${route.params.id}`)
@@ -90,3 +88,10 @@ async function save() {
   }
 }
 </script>
+
+<style scoped>
+.teacher-readonly {
+  color: #606266;
+  font-size: 14px;
+}
+</style>
