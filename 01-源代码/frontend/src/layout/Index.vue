@@ -2,7 +2,7 @@
   <el-container class="app-shell" style="height: 100%">
     <el-aside width="236px" class="aside">
       <div class="brand-block">
-        <span class="brand-crest">课</span>
+        <img class="brand-crest" src="/noodle-dragon.jpg" alt="奶龙" />
         <div class="brand-copy">
           <strong>课程智慧教学平台</strong>
           <span>教学 · 学习 · 管理</span>
@@ -10,7 +10,7 @@
       </div>
       <div class="nav-label">工作台</div>
       <el-menu :default-active="$route.path" router class="side-menu" background-color="transparent"
-               text-color="#a8bfb4" active-text-color="#fff8e8" style="border-right: none">
+               text-color="#b3c6d8" active-text-color="#ffffff" style="border-right: none">
         <el-menu-item v-for="item in menus" :key="item.path" :index="item.path">
           <el-icon><component :is="item.icon" /></el-icon>
           <span style="flex: 1">{{ item.title }}</span>
@@ -141,11 +141,11 @@ function onCommand(cmd) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #0c2822;
+  background-color: #091f36;
   background-image:
-    radial-gradient(120% 42% at 6% 0%, rgba(133, 174, 151, 0.2), transparent 63%),
-    linear-gradient(180deg, #103229 0%, #0c2922 52%, #081e1a 100%);
-  box-shadow: 10px 0 32px rgba(16, 40, 32, 0.12);
+    radial-gradient(120% 42% at 6% 0%, rgba(91, 148, 199, 0.22), transparent 63%),
+    linear-gradient(180deg, #0b243d 0%, #0a2138 52%, #06182b 100%);
+  box-shadow: 10px 0 32px rgba(6, 24, 41, 0.18);
 }
 
 .aside::after {
@@ -153,7 +153,7 @@ function onCommand(cmd) {
   position: absolute;
   right: -38px;
   bottom: -64px;
-  color: rgba(244, 228, 190, 0.035);
+  color: rgba(184, 213, 239, 0.045);
   font-family: var(--tpt-serif);
   font-size: 230px;
   line-height: 1;
@@ -169,28 +169,24 @@ function onCommand(cmd) {
   gap: 12px;
   min-height: 78px;
   padding: 0 22px;
-  border-bottom: 1px solid rgba(227, 209, 168, 0.12);
+  border-bottom: 1px solid rgba(175, 205, 232, 0.14);
 }
 
 .brand-crest {
-  display: grid;
-  place-items: center;
+  display: block;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(215, 183, 119, 0.86);
-  border-radius: 50%;
-  color: #f3e2bd;
-  font-family: var(--tpt-serif);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1;
-  box-shadow: inset 0 0 0 2px #0d2b24, inset 0 0 0 3px rgba(215, 183, 119, 0.3);
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(176, 205, 232, 0.65);
+  border-radius: 11px;
+  object-fit: cover;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
 }
 
 .brand-copy strong {
   display: block;
-  color: #f8f1e2;
+  color: #f4f9ff;
   font-family: var(--tpt-serif);
   font-size: 15.5px;
   font-weight: 600;
@@ -202,7 +198,7 @@ function onCommand(cmd) {
 .brand-copy span {
   display: block;
   margin-top: 3px;
-  color: #829e91;
+  color: #8ca9c2;
   font-size: 9.5px;
   letter-spacing: 2px;
 }
@@ -211,7 +207,7 @@ function onCommand(cmd) {
   position: relative;
   z-index: 1;
   padding: 22px 24px 8px;
-  color: #6f8e80;
+  color: #7594ae;
   font-size: 10.5px;
   letter-spacing: 2px;
 }
@@ -230,7 +226,7 @@ function onCommand(cmd) {
   margin: 3px 0;
   padding-left: 16px !important;
   border-radius: 10px;
-  color: #a8bfb4;
+  color: #b3c6d8;
   font-size: 13.5px;
   letter-spacing: 0.2px;
   transition: color 0.2s ease, background 0.2s ease;
@@ -238,24 +234,24 @@ function onCommand(cmd) {
 
 .side-menu :deep(.el-menu-item .el-icon) {
   margin-right: 10px;
-  color: #7e9c8e;
+  color: #7f9cb7;
   font-size: 17px;
   transition: color 0.2s ease;
 }
 
 .side-menu :deep(.el-menu-item:hover) {
-  color: #f5eddb;
-  background: rgba(255, 246, 226, 0.065);
+  color: #f5f9ff;
+  background: rgba(193, 220, 246, 0.075);
 }
 
 .side-menu :deep(.el-menu-item:hover .el-icon) {
-  color: #dec691;
+  color: #b6d5ef;
 }
 
 .side-menu :deep(.el-menu-item.is-active) {
-  color: #fff8e8;
-  background: linear-gradient(90deg, rgba(255, 244, 220, 0.12), rgba(255, 244, 220, 0.045));
-  box-shadow: inset 0 0 0 1px rgba(255, 244, 220, 0.07);
+  color: #ffffff;
+  background: linear-gradient(90deg, rgba(196, 222, 247, 0.16), rgba(196, 222, 247, 0.06));
+  box-shadow: inset 0 0 0 1px rgba(190, 220, 246, 0.1);
 }
 
 .side-menu :deep(.el-menu-item.is-active::before) {
@@ -266,16 +262,16 @@ function onCommand(cmd) {
   left: 0;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: #d2a962;
+  background: #66b1ff;
 }
 
 .side-menu :deep(.el-menu-item.is-active .el-icon) {
-  color: #e2c792;
+  color: #b9d9f5;
 }
 
 .side-menu :deep(.menu-badge .el-badge__content) {
   border: 0;
-  background: #c37d55;
+  background: #e86f63;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
@@ -286,7 +282,7 @@ function onCommand(cmd) {
   align-items: center;
   gap: 10px;
   padding: 17px 24px 22px;
-  color: #608073;
+  color: #6889a5;
   font-size: 9px;
   letter-spacing: 1.8px;
 }
@@ -294,15 +290,15 @@ function onCommand(cmd) {
 .aside-foot-line {
   width: 20px;
   height: 1px;
-  background: #8d7d59;
+  background: #79a4ca;
 }
 
 .workspace {
   min-width: 0;
   background-color: var(--tpt-paper);
   background-image:
-    radial-gradient(ellipse 680px 400px at 94% 0%, rgba(211, 191, 150, 0.16), transparent 68%),
-    radial-gradient(ellipse 620px 480px at 0% 100%, rgba(130, 165, 147, 0.09), transparent 70%);
+    radial-gradient(ellipse 680px 400px at 94% 0%, rgba(149, 192, 232, 0.18), transparent 68%),
+    radial-gradient(ellipse 620px 480px at 0% 100%, rgba(130, 164, 201, 0.1), transparent 70%);
 }
 
 .header {
@@ -312,9 +308,9 @@ function onCommand(cmd) {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  background: rgba(250, 247, 240, 0.88);
-  border-bottom: 1px solid rgba(219, 209, 192, 0.72);
-  box-shadow: 0 4px 24px rgba(35, 55, 45, 0.035);
+  background: rgba(255, 255, 255, 0.9);
+  border-bottom: 1px solid rgba(212, 225, 237, 0.85);
+  box-shadow: 0 4px 24px rgba(20, 52, 82, 0.04);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   position: relative;
@@ -329,13 +325,13 @@ function onCommand(cmd) {
 }
 
 .crumb {
-  color: #87998f;
+  color: #8395a8;
   font-size: 12.5px;
   letter-spacing: 0.3px;
 }
 
 .crumb.current {
-  color: #213c31;
+  color: #173451;
   font-family: var(--tpt-serif);
   font-size: 18px;
   font-weight: 700;
@@ -343,7 +339,7 @@ function onCommand(cmd) {
 }
 
 .crumb-sep {
-  color: #b8b0a1;
+  color: #aab8c7;
   font-size: 11px;
 }
 
@@ -356,29 +352,29 @@ function onCommand(cmd) {
   align-items: center;
   gap: 9px;
   padding: 5px 12px 5px 6px;
-  border: 1px solid rgba(220, 211, 192, 0.95);
+  border: 1px solid rgba(213, 225, 236, 0.95);
   border-radius: 999px;
-  background: rgba(255, 253, 248, 0.9);
-  box-shadow: 0 4px 14px rgba(34, 56, 46, 0.04);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 14px rgba(20, 52, 82, 0.04);
   cursor: pointer;
   outline: none;
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .user-info:hover {
-  border-color: #c9bca6;
-  background: #fffdf8;
-  box-shadow: 0 6px 16px rgba(34, 56, 46, 0.07);
+  border-color: #a9bfd3;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(20, 52, 82, 0.07);
 }
 
 .user-avatar {
   flex: none;
-  color: #fbf3e3;
-  background: linear-gradient(145deg, #3d7361, #1d4b3d);
+  color: #f7fbff;
+  background: linear-gradient(145deg, #4a86c2, #1d4c78);
   font-family: var(--tpt-serif);
   font-size: 16px;
   font-weight: 600;
-  box-shadow: 0 2px 6px rgba(29, 75, 61, 0.22);
+  box-shadow: 0 2px 6px rgba(24, 74, 119, 0.22);
 }
 
 .user-text {
@@ -389,13 +385,13 @@ function onCommand(cmd) {
 }
 
 .user-text strong {
-  color: #2b4238;
+  color: #243d54;
   font-size: 13px;
   font-weight: 600;
 }
 
 .user-text em {
-  color: #8b9889;
+  color: #8699ac;
   font-size: 10px;
   font-style: normal;
   letter-spacing: 0.4px;
@@ -403,7 +399,7 @@ function onCommand(cmd) {
 
 .user-caret {
   margin-left: 1px;
-  color: #a49a88;
+  color: #92a6b9;
   font-size: 12px;
 }
 

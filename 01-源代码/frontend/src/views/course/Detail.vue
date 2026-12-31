@@ -169,12 +169,12 @@ const examStatusType = s => ({ NOT_STARTED: 'info', IN_PROGRESS: 'success', ENDE
 const statItems = computed(() => {
   const s = data.value.stats || {}
   const base = [
-      { label: '章节', value: s.chapterCount ?? 0, icon: 'Collection', color: '#365f7c', bg: '#edf3f7', to: '/knowledge/index' },
-      { label: '知识点', value: s.pointCount ?? 0, icon: 'Share', color: '#31705e', bg: '#edf5f0', to: '/knowledge/index' },
-      { label: '题目', value: s.questionCount ?? 0, icon: 'Files', color: '#a67639', bg: '#f8f1e5', to: '/question/index' },
-      { label: '作业', value: s.homeworkCount ?? 0, icon: 'EditPen', color: '#a85647', bg: '#f9efec', to: '/homework/list' },
-      { label: '考试', value: s.examCount ?? 0, icon: 'DocumentChecked', color: '#775d8e', bg: '#f3eef7', to: '/exam/list' },
-      { label: '实验', value: s.experimentCount ?? 0, icon: 'Monitor', color: '#437c78', bg: '#edf4f3', to: '/experiment/list' }
+      { label: '章节', value: s.chapterCount ?? 0, icon: 'Collection', color: '#409EFF', bg: '#ecf5ff', to: '/knowledge/index' },
+      { label: '知识点', value: s.pointCount ?? 0, icon: 'Share', color: '#67C23A', bg: '#f0f9eb', to: '/knowledge/index' },
+      { label: '题目', value: s.questionCount ?? 0, icon: 'Files', color: '#E6A23C', bg: '#fdf6ec', to: '/question/index' },
+      { label: '作业', value: s.homeworkCount ?? 0, icon: 'EditPen', color: '#F56C6C', bg: '#fef0f0', to: '/homework/list' },
+      { label: '考试', value: s.examCount ?? 0, icon: 'DocumentChecked', color: '#9C27B0', bg: '#f4ebf9', to: '/exam/list' },
+      { label: '实验', value: s.experimentCount ?? 0, icon: 'Monitor', color: '#00BCD4', bg: '#e8f8fb', to: '/experiment/list' }
   ]
   // 学生无题库管理页；管理员全部只读，均不可跳转
   if (isStudent.value) {
@@ -250,7 +250,7 @@ async function doImport() {
   margin: 16px 16px 0;
   padding: 22px 28px;
   border-radius: 10px;
-  background: linear-gradient(115deg, #173e33 0%, #265747 58%, #3d6d5b 100%);
+  background: linear-gradient(100deg, #3b7fe0 0%, #4a9eff 55%, #36cfc9 100%);
   color: #fff;
   display: flex;
   align-items: center;

@@ -4,75 +4,46 @@
 
 <style>
 :root {
-  --tpt-deep: #12372f;
-  --tpt-deep-soft: #1d4b3f;
-  --tpt-primary: #2c6b5b;
-  --tpt-primary-strong: #1f5144;
-  --tpt-gold: #c49a5a;
-  --tpt-paper: #f3f0e8;
-  --tpt-surface: #fffdf8;
-  --tpt-ink: #22362e;
-  --tpt-muted: #7b8d84;
-  --tpt-line: #e7dfd1;
+  --tpt-deep: #001529;
+  --tpt-deep-soft: #0b2946;
+  --tpt-primary: #409eff;
+  --tpt-primary-strong: #337ecc;
+  --tpt-paper: #f0f2f5;
+  --tpt-surface: #ffffff;
+  --tpt-ink: #263445;
+  --tpt-muted: #7b8c9e;
+  --tpt-line: #dfe7ef;
   --tpt-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
 
-  --el-color-primary: #2c6b5b;
-  --el-color-primary-light-3: #5e9385;
-  --el-color-primary-light-5: #91bbae;
-  --el-color-primary-light-7: #bdd6ce;
-  --el-color-primary-light-8: #d4e3dd;
-  --el-color-primary-light-9: #edf5f1;
-  --el-color-primary-dark-2: #1f5144;
-  --el-color-success: #4e8069;
-  --el-color-success-light-3: #719a86;
-  --el-color-success-light-5: #95b5a5;
-  --el-color-success-light-7: #c0d4ca;
-  --el-color-success-light-8: #d7e4dd;
-  --el-color-success-light-9: #edf4f0;
-  --el-color-success-dark-2: #3b6653;
-  --el-color-warning: #b58945;
-  --el-color-warning-light-3: #c5a069;
-  --el-color-warning-light-5: #d7bc95;
-  --el-color-warning-light-7: #e7d5bb;
-  --el-color-warning-light-8: #efe3d1;
-  --el-color-warning-light-9: #f8f2e8;
-  --el-color-warning-dark-2: #906b36;
-  --el-color-danger: #b76151;
-  --el-color-danger-light-3: #c68275;
-  --el-color-danger-light-5: #d6a49b;
-  --el-color-danger-light-7: #e6c8c2;
-  --el-color-danger-light-8: #eed8d4;
-  --el-color-danger-light-9: #f8eeeb;
-  --el-color-danger-dark-2: #924c40;
-  --el-color-info: #7e9389;
-  --el-color-info-light-3: #98aaa1;
-  --el-color-info-light-5: #b2c0b9;
-  --el-color-info-light-7: #d0dbd6;
-  --el-color-info-light-8: #e1e8e5;
-  --el-color-info-light-9: #f0f4f2;
-  --el-color-info-dark-2: #65766e;
-  --el-text-color-primary: #22362e;
-  --el-text-color-regular: #44584e;
-  --el-text-color-secondary: #7b8d84;
-  --el-text-color-placeholder: #a4ada7;
-  --el-border-color: #ded6c8;
-  --el-border-color-light: #e7dfd2;
-  --el-border-color-lighter: #ede6da;
-  --el-border-color-extra-light: #f3ede3;
-  --el-fill-color-light: #f6f2ea;
-  --el-fill-color-lighter: #faf7f1;
-  --el-fill-color-extra-light: #fcfaf5;
-  --el-fill-color-blank: #fffdf8;
-  --el-bg-color: #fffdf8;
-  --el-bg-color-overlay: #fffdf8;
+  --el-color-primary: #409eff;
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
+  --el-text-color-primary: #263445;
+  --el-text-color-regular: #495c70;
+  --el-text-color-secondary: #7b8c9e;
+  --el-text-color-placeholder: #a5b2c0;
+  --el-border-color: #d7e1eb;
+  --el-border-color-light: #e4ebf2;
+  --el-border-color-lighter: #ebf0f5;
+  --el-border-color-extra-light: #f2f6fa;
+  --el-fill-color-light: #f4f8fb;
+  --el-fill-color-lighter: #f8fafc;
+  --el-fill-color-extra-light: #fbfdff;
+  --el-fill-color-blank: #ffffff;
+  --el-bg-color: #ffffff;
+  --el-bg-color-overlay: #ffffff;
   --el-border-radius-base: 8px;
   --el-border-radius-small: 6px;
-  --el-table-header-bg-color: #f7f2e8;
-  --el-table-header-text-color: #62766b;
-  --el-table-row-hover-bg-color: #f5f8f4;
-  --el-table-border-color: #ece4d7;
-  --el-table-bg-color: #fffdf8;
-  --el-table-tr-bg-color: #fffdf8;
+  --el-table-header-bg-color: #eef4fa;
+  --el-table-header-text-color: #566b7f;
+  --el-table-row-hover-bg-color: #f4f9fd;
+  --el-table-border-color: #e6edf4;
+  --el-table-bg-color: #ffffff;
+  --el-table-tr-bg-color: #ffffff;
 }
 
 * {
@@ -96,8 +67,8 @@ body {
 }
 
 ::selection {
-  color: #183b30;
-  background: #cfe2d8;
+  color: #183b59;
+  background: #cfe4f8;
 }
 
 ::-webkit-scrollbar {
@@ -112,7 +83,7 @@ body {
 ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
-  background: #c9c2b4;
+  background: #bccad8;
   background-clip: padding-box;
 }
 
@@ -122,7 +93,7 @@ body {
   border: 1px solid var(--tpt-line);
   border-radius: 18px;
   background: var(--tpt-surface);
-  box-shadow: 0 14px 34px rgba(34, 56, 46, 0.045), 0 1px 2px rgba(34, 56, 46, 0.035);
+  box-shadow: 0 14px 34px rgba(22, 51, 79, 0.06), 0 1px 2px rgba(22, 51, 79, 0.04);
 }
 
 .page-card h2,
@@ -162,41 +133,34 @@ body {
   font-weight: 500;
 }
 
-.el-button--primary {
-  --el-button-hover-bg-color: var(--tpt-primary-strong);
-  --el-button-hover-border-color: var(--tpt-primary-strong);
-  --el-button-active-bg-color: #184235;
-  --el-button-active-border-color: #184235;
-}
-
 .el-input__wrapper,
 .el-select__wrapper,
 .el-textarea__inner {
-  background-color: #fffdf9;
+  background-color: #ffffff;
 }
 
 .el-input__wrapper.is-focus,
 .el-select__wrapper.is-focused,
 .el-textarea__inner:focus {
-  box-shadow: 0 0 0 1px var(--tpt-primary) inset, 0 0 0 3px rgba(44, 107, 91, 0.1);
+  box-shadow: 0 0 0 1px var(--tpt-primary) inset, 0 0 0 3px rgba(64, 158, 255, 0.12);
 }
 
 .el-table {
-  --el-table-border-color: #ece4d7;
-  --el-table-header-bg-color: #f7f2e8;
+  --el-table-border-color: #e6edf4;
+  --el-table-header-bg-color: #eef4fa;
   border-radius: 12px;
-  color: #3e5147;
+  color: #3e5368;
 }
 
 .el-table th.el-table__cell {
-  color: #5d7066;
+  color: #566b7f;
   font-weight: 600;
   letter-spacing: 0.2px;
-  background: #f7f2e8;
+  background: #eef4fa;
 }
 
 .el-table td.el-table__cell {
-  border-bottom-color: #f0e8dc;
+  border-bottom-color: #edf2f7;
 }
 
 .el-table__inner-wrapper::before {
@@ -215,17 +179,17 @@ body {
 .el-dialog {
   overflow: hidden;
   border-radius: 18px;
-  box-shadow: 0 28px 80px rgba(18, 43, 34, 0.24);
+  box-shadow: 0 28px 80px rgba(17, 39, 61, 0.24);
 }
 
 .el-dialog__header {
   margin-right: 0;
   padding-bottom: 14px;
-  border-bottom: 1px solid #ece4d6;
+  border-bottom: 1px solid #e5edf5;
 }
 
 .el-dialog__title {
-  color: #1f382f;
+  color: #18314a;
   font-family: var(--tpt-serif);
   font-weight: 700;
 }

@@ -11,12 +11,12 @@
       </div>
       <div class="welcome-art" aria-hidden="true">
         <svg viewBox="0 0 220 90" width="240" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="30" cy="70" r="40" fill="rgba(255,248,232,0.07)" />
-          <circle cx="200" cy="14" r="30" fill="rgba(255,248,232,0.065)" />
-          <path d="M10 60 L110 12 L210 60 L110 108 Z" fill="none" stroke="rgba(249,239,216,0.78)" stroke-width="2.4" stroke-linejoin="round" />
-          <path d="M10 60 L110 108 L210 60" fill="none" stroke="rgba(249,239,216,0.38)" stroke-width="1.8" />
-          <path d="M110 60 L110 108" stroke="rgba(249,239,216,0.78)" stroke-width="2.4" />
-          <circle cx="110" cy="76" r="4.5" fill="#d3ad6a" />
+          <circle cx="30" cy="70" r="40" fill="rgba(234,244,255,0.07)" />
+          <circle cx="200" cy="14" r="30" fill="rgba(234,244,255,0.06)" />
+          <path d="M10 60 L110 12 L210 60 L110 108 Z" fill="none" stroke="rgba(235,245,255,0.8)" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M10 60 L110 108 L210 60" fill="none" stroke="rgba(235,245,255,0.4)" stroke-width="1.8" />
+          <path d="M110 60 L110 108" stroke="rgba(235,245,255,0.8)" stroke-width="2.4" />
+          <circle cx="110" cy="76" r="4.5" fill="#8cc4f4" />
         </svg>
       </div>
     </section>
@@ -141,7 +141,7 @@ const subText = computed(() => ({
   STUDENT: '每天进步一点点，AI助教伴你学习'
 }[role.value] || ''))
 
-const CHIP_COLORS = ['#2f6f5e', '#b47b3e', '#c06448', '#4a7495', '#806393', '#4f847c', '#b48a42', '#7a8f88']
+const CHIP_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4', '#FF9800', '#5C7CFA']
 
 function chipColor(name) {
   const s = name || ''
@@ -154,33 +154,33 @@ const cards = computed(() => {
   const d = data.value
   if (role.value === 'ADMIN') {
     return [
-      { label: '教师数', value: d.teacherCount ?? 0, color: '#2f6f5e', icon: 'User', to: '/admin/users' },
-      { label: '学生数', value: d.studentCount ?? 0, color: '#b47b3e', icon: 'Avatar', to: '/admin/users' },
-      { label: '课程数', value: d.courseCount ?? 0, color: '#4a7495', icon: 'Notebook', to: '/course/list' },
-      { label: '班级数', value: d.classCount ?? 0, color: '#b85f4e', icon: 'School', to: '/class/list' }
+      { label: '教师数', value: d.teacherCount ?? 0, color: '#409EFF', icon: 'User', to: '/admin/users' },
+      { label: '学生数', value: d.studentCount ?? 0, color: '#67C23A', icon: 'Avatar', to: '/admin/users' },
+      { label: '课程数', value: d.courseCount ?? 0, color: '#E6A23C', icon: 'Notebook', to: '/course/list' },
+      { label: '班级数', value: d.classCount ?? 0, color: '#F56C6C', icon: 'School', to: '/class/list' }
     ]
   }
   if (role.value === 'TEACHER') {
     return [
-      { label: '我的课程', value: d.courseCount ?? 0, color: '#2f6f5e', icon: 'Notebook', to: '/course/list' },
-      { label: '题库题目', value: d.questionCount ?? 0, color: '#4a7495', icon: 'Files', to: '/question/index' },
-      { label: '布置作业', value: d.homeworkCount ?? 0, color: '#b47b3e', icon: 'EditPen', to: '/homework/list' },
-      { label: '组织考试', value: d.examCount ?? 0, color: '#b85f4e', icon: 'DocumentChecked', to: '/exam/list' },
-      { label: '实验项目', value: d.experimentCount ?? 0, color: '#806393', icon: 'Monitor', to: '/experiment/list' },
-      { label: '待批作业', value: d.pendingHomeworkCount ?? 0, color: '#b48a42', icon: 'Warning', to: '/homework/list' },
-      { label: '待批试卷', value: d.pendingExamCount ?? 0, color: '#4f847c', icon: 'Stamp', to: '/exam/list' },
-      { label: '学生人数', value: d.studentCount ?? 0, color: '#7a8f88', icon: 'Avatar', to: '/class/list' }
+      { label: '我的课程', value: d.courseCount ?? 0, color: '#409EFF', icon: 'Notebook', to: '/course/list' },
+      { label: '题库题目', value: d.questionCount ?? 0, color: '#67C23A', icon: 'Files', to: '/question/index' },
+      { label: '布置作业', value: d.homeworkCount ?? 0, color: '#E6A23C', icon: 'EditPen', to: '/homework/list' },
+      { label: '组织考试', value: d.examCount ?? 0, color: '#F56C6C', icon: 'DocumentChecked', to: '/exam/list' },
+      { label: '实验项目', value: d.experimentCount ?? 0, color: '#9C27B0', icon: 'Monitor', to: '/experiment/list' },
+      { label: '待批作业', value: d.pendingHomeworkCount ?? 0, color: '#FF9800', icon: 'Warning', to: '/homework/list' },
+      { label: '待批试卷', value: d.pendingExamCount ?? 0, color: '#00BCD4', icon: 'Stamp', to: '/exam/list' },
+      { label: '学生人数', value: d.studentCount ?? 0, color: '#909399', icon: 'Avatar', to: '/class/list' }
     ]
   }
   return [
-    { label: '课程数', value: d.courseCount ?? 0, color: '#2f6f5e', icon: 'Notebook', to: '/course/list' },
-    { label: '作业总数', value: d.homeworkTotal ?? 0, color: '#b47b3e', icon: 'EditPen', to: '/homework/list' },
-    { label: '待完成作业', value: d.homeworkPending ?? 0, color: '#c06448', icon: 'Clock', to: '/homework/list' },
-    { label: '已完成作业', value: d.homeworkDone ?? 0, color: '#4a7495', icon: 'CircleCheck', to: '/homework/list' },
-    { label: '作业平均分', value: d.avgHomeworkScore ?? '-', color: '#806393', icon: 'TrendCharts', to: '/homework/list' },
-    { label: '实验通过数', value: (d.experimentPassCount ?? 0) + '/' + (d.experimentSubmitCount ?? 0), color: '#4f847c', icon: 'Monitor', to: '/experiment/list' },
-    { label: 'AI会话数', value: d.aiSessionCount ?? 0, color: '#b48a42', icon: 'ChatDotRound', to: '/ai/chat' },
-    { label: '待截止作业', value: (d.upcomingHomework || []).length, color: '#7a8f88', icon: 'AlarmClock', to: '/homework/list' }
+    { label: '课程数', value: d.courseCount ?? 0, color: '#409EFF', icon: 'Notebook', to: '/course/list' },
+    { label: '作业总数', value: d.homeworkTotal ?? 0, color: '#67C23A', icon: 'EditPen', to: '/homework/list' },
+    { label: '待完成作业', value: d.homeworkPending ?? 0, color: '#E6A23C', icon: 'Clock', to: '/homework/list' },
+    { label: '已完成作业', value: d.homeworkDone ?? 0, color: '#F56C6C', icon: 'CircleCheck', to: '/homework/list' },
+    { label: '作业平均分', value: d.avgHomeworkScore ?? '-', color: '#9C27B0', icon: 'TrendCharts', to: '/homework/list' },
+    { label: '实验通过数', value: (d.experimentPassCount ?? 0) + '/' + (d.experimentSubmitCount ?? 0), color: '#00BCD4', icon: 'Monitor', to: '/experiment/list' },
+    { label: 'AI会话数', value: d.aiSessionCount ?? 0, color: '#FF9800', icon: 'ChatDotRound', to: '/ai/chat' },
+    { label: '待截止作业', value: (d.upcomingHomework || []).length, color: '#909399', icon: 'AlarmClock', to: '/homework/list' }
   ]
 })
 
@@ -209,15 +209,15 @@ onMounted(async () => {
   min-height: 148px;
   padding: 26px 34px;
   overflow: hidden;
-  border: 1px solid rgba(221, 199, 153, 0.2);
+  border: 1px solid rgba(151, 192, 232, 0.24);
   border-radius: 22px;
   color: #fffdf5;
-  background-color: #173e33;
+  background-color: #0d2a47;
   background-image:
-    radial-gradient(circle at 92% 4%, rgba(214, 170, 100, 0.21), transparent 30%),
-    radial-gradient(circle at 4% 100%, rgba(110, 161, 138, 0.2), transparent 38%),
-    linear-gradient(115deg, #102f27 0%, #1a4639 56%, #2a5b4a 100%);
-  box-shadow: 0 18px 42px rgba(16, 48, 39, 0.18);
+    radial-gradient(circle at 92% 4%, rgba(93, 162, 232, 0.24), transparent 30%),
+    radial-gradient(circle at 4% 100%, rgba(70, 133, 194, 0.23), transparent 38%),
+    linear-gradient(115deg, #0a213b 0%, #123b61 56%, #1d5584 100%);
+  box-shadow: 0 18px 42px rgba(10, 38, 68, 0.24);
 }
 
 .welcome-banner::after {
@@ -227,7 +227,7 @@ onMounted(async () => {
   right: -46px;
   width: 350px;
   height: 350px;
-  border: 1px solid rgba(235, 218, 176, 0.09);
+  border: 1px solid rgba(175, 210, 244, 0.14);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -252,13 +252,13 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   margin-top: 10px;
-  color: rgba(248, 240, 220, 0.73);
+  color: rgba(232, 242, 253, 0.78);
   font-size: 13px;
   letter-spacing: 0.2px;
 }
 
 .w-sub i {
-  color: #cca562;
+  color: #9bc9f4;
   font-style: normal;
 }
 
@@ -293,7 +293,7 @@ onMounted(async () => {
 
 .section-title {
   margin: 0;
-  color: #203a30;
+  color: #183552;
   font-family: var(--tpt-serif);
   font-size: 21px;
   font-weight: 700;
@@ -305,7 +305,7 @@ onMounted(async () => {
 .section-rule {
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, #e5dac6, rgba(229, 218, 198, 0));
+  background: linear-gradient(90deg, #d8e5f0, rgba(216, 229, 240, 0));
 }
 
 .stat-grid {
@@ -319,11 +319,11 @@ onMounted(async () => {
   min-width: 0;
   overflow: hidden;
   padding: 17px 18px 15px;
-  border: 1px solid #e8dfd0;
+  border: 1px solid #d9e5ef;
   border-radius: 15px;
   color: var(--tpt-ink);
-  background: #fffdf8;
-  box-shadow: 0 6px 16px rgba(34, 56, 46, 0.035);
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(22, 51, 79, 0.05);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -346,8 +346,8 @@ onMounted(async () => {
 
 .stat-card.clickable:hover {
   transform: translateY(-3px);
-  border-color: #d0c3ad;
-  box-shadow: 0 16px 30px rgba(34, 56, 46, 0.09);
+  border-color: #aac3da;
+  box-shadow: 0 16px 30px rgba(22, 51, 79, 0.11);
 }
 
 .stat-top {
@@ -358,7 +358,7 @@ onMounted(async () => {
 }
 
 .stat-num {
-  color: #203a30;
+  color: #183552;
   font-family: var(--tpt-serif);
   font-size: 30px;
   font-weight: 700;
@@ -374,13 +374,13 @@ onMounted(async () => {
   height: 38px;
   border-radius: 11px;
   color: var(--accent);
-  background: #f7f2e8;
+  background: #eef5fc;
   transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .stat-card:hover .stat-icon {
   transform: rotate(-3deg);
-  background: #f4ecde;
+  background: #e3f0fb;
 }
 
 .stat-bottom {
@@ -392,7 +392,7 @@ onMounted(async () => {
 }
 
 .stat-label {
-  color: #758a80;
+  color: #768a9e;
   font-size: 12.5px;
   letter-spacing: 0.3px;
 }
@@ -402,7 +402,7 @@ onMounted(async () => {
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 1px solid #e3dbcd;
+  border: 1px solid #d4e1ed;
   border-radius: 50%;
   color: var(--accent);
   font-size: 12px;
@@ -454,23 +454,23 @@ onMounted(async () => {
 }
 
 .panel-icon.amber {
-  color: #a77439;
-  background: #f7eddc;
+  color: #3f80b8;
+  background: #edf5fc;
 }
 
 .panel-icon.plum {
-  color: #775d8e;
-  background: #f1ebf6;
+  color: #617ea8;
+  background: #eef2f9;
 }
 
 .panel-icon.gold {
-  color: #b0824e;
-  background: #f8eedc;
+  color: #4a86bf;
+  background: #edf5fc;
 }
 
 .panel-title {
   margin: 0;
-  color: #263d34;
+  color: #233f57;
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.1px;
@@ -484,8 +484,8 @@ onMounted(async () => {
   height: 24px;
   padding: 0 9px;
   border-radius: 12px;
-  color: #84765e;
-  background: #f4eee2;
+  color: #4d6c88;
+  background: #eef4fb;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -500,21 +500,21 @@ onMounted(async () => {
   gap: 12px;
   margin: 0 -8px;
   padding: 10px 8px;
-  border-top: 1px solid #f0e8db;
+  border-top: 1px solid #e6eef7;
   border-radius: 10px;
   cursor: pointer;
   transition: background 0.18s ease;
 }
 
 .todo-item:hover {
-  background: #f7f3e9;
+  background: #f2f8fd;
 }
 
 .todo-chip {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  color: #fff9ed;
+  color: #ffffff;
   font-size: 15px;
   font-weight: 600;
   display: flex;
@@ -530,7 +530,7 @@ onMounted(async () => {
 }
 
 .todo-title {
-  color: #2d4238;
+  color: #243f58;
   font-size: 13.5px;
   font-weight: 500;
   overflow: hidden;
@@ -540,7 +540,7 @@ onMounted(async () => {
 
 .todo-sub {
   margin-top: 3px;
-  color: #89988e;
+  color: #8296a8;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
