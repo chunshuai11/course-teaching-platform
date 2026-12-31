@@ -1,71 +1,45 @@
 <template>
   <main class="login-page">
     <section class="login-shell">
-      <!-- 品牌展示 -->
+      <!-- 平台介绍 -->
       <aside class="brand-panel" aria-label="平台介绍">
-        <svg class="brand-orbit" viewBox="0 0 520 520" aria-hidden="true">
-          <circle cx="350" cy="300" r="170" fill="none" stroke="rgba(125,211,252,.10)" stroke-width="1" />
-          <circle cx="350" cy="300" r="218" fill="none" stroke="rgba(167,139,250,.10)" stroke-width="1" stroke-dasharray="3 12" />
-          <circle cx="350" cy="300" r="266" fill="none" stroke="rgba(125,211,252,.06)" stroke-width="1" />
-          <g stroke="rgba(103,232,249,.20)" stroke-width="1">
-            <line x1="172" y1="360" x2="268" y2="252" />
-            <line x1="268" y1="252" x2="404" y2="280" />
-            <line x1="404" y1="280" x2="444" y2="146" />
-            <line x1="268" y1="252" x2="142" y2="160" />
-            <line x1="404" y1="280" x2="480" y2="394" />
-          </g>
-          <g fill="#67e8f9">
-            <circle cx="172" cy="360" r="4" opacity=".86" />
-            <circle cx="268" cy="252" r="5" opacity=".95" />
-            <circle cx="404" cy="280" r="3.5" opacity=".7" />
-            <circle cx="480" cy="394" r="2.5" opacity=".6" />
-          </g>
-          <g fill="#a5b4fc">
-            <circle cx="142" cy="160" r="3" opacity=".65" />
-            <circle cx="444" cy="146" r="4" opacity=".8" />
-          </g>
-        </svg>
-
         <div class="brand-top">
           <div class="brand-logo"><el-icon><Reading /></el-icon></div>
           <div class="brand-word">
             <strong>课程智慧教学平台</strong>
-            <span>COURSE INTELLIGENCE</span>
+            <span>教学 · 学习 · 管理</span>
           </div>
-          <span class="brand-badge">2026 · 专业实践</span>
         </div>
 
         <div class="brand-copy">
-          <p class="eyebrow"><span class="eyebrow-line"></span> AI 赋能 · 智慧教学</p>
-          <h1>让每一次教与学，<br /><span>都清晰可见。</span></h1>
+          <p class="brand-overline">课程教学一体化平台</p>
+          <h1>教与学，<br />都在这里。</h1>
           <p class="brand-desc">
-            从课程、班级到作业、考试与实验，AI 助教与知识图谱贯穿全过程，
-            让教师专注教学，让学生看见成长。
+            课程、班级、作业、考试、实验与知识图谱，教师和学生在同一个平台完成教学过程。
           </p>
         </div>
 
-        <div class="feature-grid">
-          <article class="feature-card">
-            <div class="feature-icon"><el-icon><MagicStick /></el-icon></div>
-            <h3>AI 助教</h3>
-            <p>作业解析 · 启发式答疑</p>
-          </article>
-          <article class="feature-card">
-            <div class="feature-icon"><el-icon><Connection /></el-icon></div>
-            <h3>知识图谱</h3>
-            <p>章节脉络 · 一图掌握</p>
-          </article>
-          <article class="feature-card">
-            <div class="feature-icon"><el-icon><Monitor /></el-icon></div>
-            <h3>在线评测</h3>
-            <p>真实编译 · 即时反馈</p>
-          </article>
-        </div>
+        <ul class="module-list">
+          <li>
+            <span>01</span>
+            <div><strong>课程与班级</strong><small>教学班、学生名单与课程资料</small></div>
+          </li>
+          <li>
+            <span>02</span>
+            <div><strong>作业与考试</strong><small>发布、提交、批改与成绩分析</small></div>
+          </li>
+          <li>
+            <span>03</span>
+            <div><strong>题库与知识图谱</strong><small>题型、题目与章节知识点</small></div>
+          </li>
+          <li>
+            <span>04</span>
+            <div><strong>实验与在线评测</strong><small>编程实验、编译运行与测试用例</small></div>
+          </li>
+        </ul>
 
         <div class="brand-foot">
-          <span><b>9</b> 大教学模块</span>
-          <span><b>3</b> 类协作角色</span>
-          <span class="foot-last">一个完整教学闭环</span>
+          <span>教师</span><i></i><span>学生</span><i></i><span>管理员</span>
         </div>
       </aside>
 
@@ -100,8 +74,8 @@
         </div>
 
         <div class="auth-heading">
-          <h2>{{ tab === 'login' ? '欢迎回来' : '创建教师账号' }}</h2>
-          <p>{{ tab === 'login' ? '登录后继续你的教学与学习' : '填写基本信息，加入课程智慧教学平台' }}</p>
+          <h2>{{ tab === 'login' ? '欢迎登录' : '注册教师账号' }}</h2>
+          <p>{{ tab === 'login' ? '使用平台账号进入教学工作台' : '填写基本信息，注册后即可登录使用' }}</p>
         </div>
 
         <el-form v-if="tab === 'login'" :model="form" class="auth-form" @keyup.enter="onLogin">
@@ -214,7 +188,7 @@
           </div>
         </div>
 
-        <p class="auth-footer">© 2026 课程智慧教学平台 · 专业实践项目</p>
+        <p class="auth-footer">© 课程智慧教学平台</p>
       </section>
     </section>
   </main>
@@ -230,10 +204,7 @@ import {
   Postcard,
   Message,
   ArrowRight,
-  Reading,
-  MagicStick,
-  Connection,
-  Monitor
+  Reading
 } from '@element-plus/icons-vue'
 import request from '../api/request'
 import { useUserStore } from '../store/user'
@@ -312,37 +283,11 @@ async function onRegister() {
   justify-content: center;
   padding: 32px 24px;
   overflow: hidden;
-  color: #eaf2ff;
-  background:
-    radial-gradient(1000px 680px at 8% 4%, rgba(56, 189, 248, 0.22), transparent 65%),
-    radial-gradient(900px 650px at 95% 100%, rgba(124, 58, 237, 0.26), transparent 65%),
-    linear-gradient(135deg, #06101f 0%, #0a1831 46%, #16143c 100%);
-}
-
-.login-page::before {
-  content: '';
-  position: absolute;
-  inset: 0;
+  color: #223246;
+  background-color: #edf3f9;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 64px 64px;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 15%, transparent 78%);
-  mask-image: radial-gradient(ellipse at center, #000 15%, transparent 78%);
-  pointer-events: none;
-}
-
-.login-page::after {
-  content: '';
-  position: absolute;
-  top: -180px;
-  right: -140px;
-  width: 460px;
-  height: 460px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(103, 232, 249, 0.14), transparent 65%);
-  filter: blur(4px);
-  pointer-events: none;
+    radial-gradient(circle at 10% 10%, rgba(188, 212, 236, 0.55), transparent 35%),
+    radial-gradient(circle at 96% 95%, rgba(162, 197, 227, 0.46), transparent 38%);
 }
 
 .login-shell {
@@ -350,15 +295,13 @@ async function onRegister() {
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 480px;
-  width: min(1160px, 100%);
+  width: min(1120px, 100%);
   min-height: 660px;
   overflow: hidden;
-  border-radius: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(5, 12, 30, 0.44);
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 30px 70px rgba(27, 58, 91, 0.18);
 }
 
 .brand-panel {
@@ -369,17 +312,21 @@ async function onRegister() {
   min-height: 660px;
   padding: 42px 46px 34px;
   overflow: hidden;
-  background: linear-gradient(155deg, rgba(18, 35, 74, 0.86), rgba(8, 18, 43, 0.70));
+  color: #fff;
+  background: linear-gradient(155deg, #1d3657 0%, #244c75 100%);
 }
 
-.brand-orbit {
+.brand-panel::after {
+  content: '教';
   position: absolute;
-  right: -56px;
-  bottom: -72px;
+  right: -16px;
+  bottom: -142px;
   z-index: -1;
-  width: 520px;
-  height: 520px;
-  opacity: 0.8;
+  color: rgba(255, 255, 255, 0.045);
+  font-family: 'Songti SC', 'STSong', SimSun, serif;
+  font-size: 430px;
+  font-weight: 700;
+  line-height: 1;
   pointer-events: none;
 }
 
@@ -395,163 +342,130 @@ async function onRegister() {
   flex: none;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
-  color: #06263f;
+  border-radius: 11px;
+  color: #1e3a5f;
+  background: #f2ead8;
   font-size: 21px;
-  background: linear-gradient(135deg, #99f6e4 0%, #67e8f9 45%, #93c5fd 100%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) inset, 0 8px 24px rgba(56, 189, 248, 0.2);
 }
 
 .brand-word strong {
   display: block;
-  color: #f1f7ff;
-  font-size: 16px;
-  font-weight: 650;
+  color: #f6f9fd;
+  font-size: 16.5px;
+  font-weight: 600;
   letter-spacing: 0.3px;
 }
 
 .brand-word span {
   display: block;
   margin-top: 3px;
-  color: rgba(191, 219, 254, 0.55);
-  font-size: 9.5px;
-  letter-spacing: 2px;
-}
-
-.brand-badge {
-  margin-left: auto;
-  padding: 6px 11px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 999px;
-  color: #c7d9f5;
-  background: rgba(255, 255, 255, 0.04);
+  color: rgba(217, 231, 245, 0.65);
   font-size: 10.5px;
-  white-space: nowrap;
+  letter-spacing: 1.6px;
 }
 
 .brand-copy {
-  margin-top: 54px;
+  margin-top: 56px;
 }
 
-.eyebrow {
+.brand-overline {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 16px;
-  color: #7dd3fc;
-  font-size: 11px;
-  letter-spacing: 2.4px;
+  margin: 0 0 14px;
+  color: #e1c583;
+  font-size: 12px;
+  letter-spacing: 2px;
 }
 
-.eyebrow-line {
-  width: 28px;
+.brand-overline::before {
+  content: '';
+  width: 24px;
   height: 1px;
-  background: linear-gradient(90deg, #67e8f9, transparent);
+  background: #e1c583;
 }
 
 .brand-copy h1 {
-  margin: 0 0 18px;
-  color: #f5f8ff;
-  font-size: clamp(36px, 3.9vw, 54px);
-  font-weight: 800;
-  line-height: 1.28;
-  letter-spacing: -1px;
-}
-
-.brand-copy h1 span {
-  color: transparent;
-  background: linear-gradient(90deg, #7dd3fc 0%, #a5b4fc 52%, #d8b4fe 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+  margin: 0 0 20px;
+  color: #f7f9fc;
+  font-size: clamp(40px, 4vw, 56px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
 .brand-desc {
-  max-width: 500px;
-  color: rgba(203, 218, 240, 0.78);
+  max-width: 470px;
+  margin: 0;
+  color: #bfd1e5;
   font-size: 14px;
-  line-height: 1.85;
+  line-height: 1.9;
 }
 
-.feature-grid {
-  position: relative;
-  z-index: 1;
+.module-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 36px;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 28px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.feature-card {
+.module-list li {
+  display: flex;
+  gap: 12px;
   min-width: 0;
-  padding: 14px 14px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.055);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+  padding: 13px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.feature-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(125, 211, 252, 0.25);
-  background: rgba(255, 255, 255, 0.08);
+.module-list li > span {
+  flex: none;
+  width: 20px;
+  padding-top: 2px;
+  color: #dcbd7b;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12px;
 }
 
-.feature-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 11px;
-  border-radius: 10px;
-  color: #7dd3fc;
-  background: rgba(56, 189, 248, 0.13);
-  font-size: 17px;
-}
-
-.feature-card h3 {
-  margin: 0 0 4px;
-  color: #f1f5ff;
-  font-size: 14px;
+.module-list strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #f1f6fc;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
-.feature-card p {
-  margin: 0;
-  color: rgba(186, 206, 235, 0.62);
+.module-list small {
+  display: block;
+  color: rgba(190, 211, 232, 0.68);
   font-size: 11.5px;
   line-height: 1.5;
 }
 
 .brand-foot {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 18px;
+  align-items: center;
+  gap: 10px;
   margin-top: auto;
   padding-top: 28px;
-  color: rgba(186, 206, 235, 0.62);
-  font-size: 11.5px;
+  color: rgba(190, 210, 230, 0.72);
+  font-size: 12px;
 }
 
-.brand-foot b {
-  margin-right: 2px;
-  color: #e0f2fe;
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.foot-last {
-  margin-left: auto;
+.brand-foot i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #dcbd7b;
 }
 
 .auth-panel {
   display: flex;
   flex-direction: column;
   padding: 40px 44px 28px;
-  color: #0f172a;
-  background: linear-gradient(160deg, #ffffff 0%, #f8faff 100%);
+  color: #1f2f43;
+  background: #ffffff;
 }
 
 .auth-mobile-brand {
@@ -559,9 +473,9 @@ async function onRegister() {
   align-items: center;
   gap: 10px;
   margin-bottom: 22px;
-  color: #0f172a;
+  color: #1d3657;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .auth-mobile-brand .brand-logo {
@@ -577,15 +491,15 @@ async function onRegister() {
   gap: 4px;
   margin-bottom: 26px;
   padding: 4px;
-  border-radius: 14px;
-  background: #eef2f8;
+  border-radius: 12px;
+  background: #edf3f9;
 }
 
 .auth-tab {
   padding: 10px 12px;
   border: 0;
-  border-radius: 11px;
-  color: #64748b;
+  border-radius: 9px;
+  color: #61758a;
   background: transparent;
   font-family: inherit;
   font-size: 14px;
@@ -595,13 +509,13 @@ async function onRegister() {
 }
 
 .auth-tab:hover:not(.active) {
-  color: #1e3a8a;
+  color: #1e3a5f;
 }
 
 .auth-tab.active {
   color: #ffffff;
-  background: #0f172a;
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+  background: #1e3a5f;
+  box-shadow: 0 5px 12px rgba(30, 58, 95, 0.16);
 }
 
 .auth-heading {
@@ -610,27 +524,27 @@ async function onRegister() {
 
 .auth-heading h2 {
   margin: 0 0 7px;
-  color: #0f172a;
-  font-size: 28px;
+  color: #1b2d42;
+  font-size: 27px;
   font-weight: 700;
-  letter-spacing: -0.5px;
+  letter-spacing: 0;
 }
 
 .auth-heading p {
   margin: 0;
-  color: #64748b;
+  color: #6a7c90;
   font-size: 13.5px;
   line-height: 1.6;
 }
 
 .auth-form {
-  animation: form-in 0.28s ease;
+  animation: form-in 0.25s ease;
 }
 
 @keyframes form-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
@@ -646,7 +560,7 @@ async function onRegister() {
 .field label {
   display: block;
   margin-bottom: 7px;
-  color: #334155;
+  color: #33475b;
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.2px;
@@ -654,7 +568,7 @@ async function onRegister() {
 
 .field label small {
   margin-left: 4px;
-  color: #94a3b8;
+  color: #8b9caf;
   font-weight: 400;
 }
 
@@ -671,37 +585,37 @@ async function onRegister() {
 :deep(.el-input__wrapper) {
   height: 48px;
   padding: 1px 14px;
-  border-radius: 12px;
-  background: #f8faff;
-  box-shadow: 0 0 0 1px #e2e8f0 inset;
+  border-radius: 10px;
+  background: #f9fbfd;
+  box-shadow: 0 0 0 1px #dae4ee inset;
   transition: box-shadow 0.2s ease, background 0.2s ease;
 }
 
 :deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px #93c5fd inset;
+  box-shadow: 0 0 0 1px #a6c3df inset;
 }
 
 :deep(.el-input__wrapper.is-focus) {
   background: #ffffff;
-  box-shadow: 0 0 0 1px #3b82f6 inset, 0 0 0 4px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 1px #3c75ad inset, 0 0 0 3px rgba(60, 117, 173, 0.11);
 }
 
 :deep(.el-input__inner) {
-  color: #0f172a;
+  color: #1b2d42;
   font-size: 14px;
 }
 
 :deep(.el-input__inner::placeholder) {
-  color: #94a3b8;
+  color: #96a6b7;
 }
 
 :deep(.el-input__prefix-inner) {
-  color: #94a3b8;
+  color: #8ea1b4;
   font-size: 17px;
 }
 
 :deep(.el-input__suffix) {
-  color: #94a3b8;
+  color: #8ea1b4;
 }
 
 .form-extra {
@@ -713,18 +627,18 @@ async function onRegister() {
 }
 
 .form-hint {
-  color: #94a3b8;
+  color: #8fa0b1;
   font-size: 12px;
 }
 
 :deep(.el-checkbox) {
   height: auto;
-  color: #64748b;
+  color: #61758a;
 }
 
 :deep(.el-checkbox__label) {
   padding-left: 8px;
-  color: #64748b;
+  color: #61758a;
   font-size: 12.5px;
   font-weight: 400;
 }
@@ -738,22 +652,22 @@ async function onRegister() {
   height: 50px;
   margin: 0;
   border: none;
-  border-radius: 14px;
+  border-radius: 10px;
   color: #ffffff !important;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.24);
+  background: #245788;
+  box-shadow: 0 8px 18px rgba(36, 87, 136, 0.22);
   font-family: inherit;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 2px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .submit-btn.el-button:hover,
 .submit-btn.el-button:focus-visible {
   color: #ffffff !important;
-  background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
-  box-shadow: 0 15px 28px rgba(37, 99, 235, 0.32);
+  background: #1d4a77;
+  box-shadow: 0 11px 22px rgba(36, 87, 136, 0.28);
   transform: translateY(-1px);
 }
 
@@ -770,9 +684,9 @@ async function onRegister() {
 .demo-panel {
   margin-top: 20px;
   padding: 13px 13px 12px;
-  border: 1px solid #e8eef8;
-  border-radius: 16px;
-  background: #f8fafc;
+  border: 1px solid #e3ebf4;
+  border-radius: 14px;
+  background: #f7fafd;
 }
 
 .demo-title {
@@ -780,13 +694,13 @@ async function onRegister() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 9px;
-  color: #334155;
+  color: #33475b;
   font-size: 12px;
   font-weight: 600;
 }
 
 .demo-title small {
-  color: #94a3b8;
+  color: #8fa0b1;
   font-size: 11px;
   font-weight: 400;
 }
@@ -804,8 +718,8 @@ async function onRegister() {
   gap: 2px;
   min-width: 0;
   padding: 9px 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 11px;
+  border: 1px solid #dce6f0;
+  border-radius: 9px;
   background: #ffffff;
   cursor: pointer;
   font-family: inherit;
@@ -814,14 +728,14 @@ async function onRegister() {
 }
 
 .demo-card:hover {
-  border-color: #93c5fd;
-  background: #f8fbff;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.08);
+  border-color: #9ebedb;
+  background: #f9fcff;
+  box-shadow: 0 5px 12px rgba(36, 87, 136, 0.08);
   transform: translateY(-1px);
 }
 
 .demo-label {
-  color: #334155;
+  color: #33475b;
   font-size: 12px;
   font-weight: 600;
 }
@@ -829,21 +743,21 @@ async function onRegister() {
 .demo-user {
   max-width: 100%;
   overflow: hidden;
-  color: #64748b;
+  color: #60758a;
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .demo-card small {
-  color: #94a3b8;
+  color: #8fa0b1;
   font-size: 10.5px;
 }
 
 .auth-footer {
   margin: auto 0 0;
   padding-top: 22px;
-  color: #94a3b8;
+  color: #8fa0b1;
   font-size: 11px;
   text-align: center;
 }
@@ -853,7 +767,7 @@ async function onRegister() {
     display: block;
     width: min(480px, 100%);
     min-height: 0;
-    border-radius: 28px;
+    border-radius: 24px;
   }
 
   .brand-panel {
@@ -876,7 +790,7 @@ async function onRegister() {
   }
 
   .login-shell {
-    border-radius: 24px;
+    border-radius: 20px;
   }
 
   .auth-panel {
