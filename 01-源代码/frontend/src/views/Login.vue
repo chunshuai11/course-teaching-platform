@@ -1,14 +1,11 @@
 <template>
   <main class="login-page">
-    <section class="login-card">
-      <header class="brand-head">
-        <div class="brand-mark"><el-icon><Reading /></el-icon></div>
-        <div class="brand-text">
-          <strong>课程智慧教学平台</strong>
-          <span>教学 · 学习 · 管理</span>
-        </div>
-      </header>
+    <header class="site-brand">
+      <span class="brand-mark"><el-icon><Reading /></el-icon></span>
+      <h1>课程智慧教学平台</h1>
+    </header>
 
+    <section class="login-card" aria-label="登录或注册">
       <div class="auth-tabs" role="tablist" aria-label="登录或注册">
         <button
           type="button"
@@ -30,11 +27,6 @@
         >
           教师注册
         </button>
-      </div>
-
-      <div class="auth-heading">
-        <h2>{{ tab === 'login' ? '欢迎登录' : '注册教师账号' }}</h2>
-        <p>{{ tab === 'login' ? '使用平台账号进入教学工作台' : '填写基本信息，注册后即可登录使用' }}</p>
       </div>
 
       <el-form v-if="tab === 'login'" :model="form" class="auth-form" @keyup.enter="onLogin">
@@ -64,10 +56,9 @@
         </div>
         <div class="form-extra">
           <el-checkbox v-model="remember">记住用户名</el-checkbox>
-          <span class="form-hint">忘记密码请联系管理员</span>
         </div>
         <el-button class="submit-btn" size="large" :loading="loading" @click="onLogin">
-          登 录
+          登录
           <el-icon v-if="!loading"><ArrowRight /></el-icon>
         </el-button>
       </el-form>
@@ -127,24 +118,18 @@
         </el-button>
       </el-form>
 
-      <div v-if="tab === 'login'" class="demo-panel">
-        <div class="demo-title">
-          <span>演示账号</span>
-          <small>点击即可填入</small>
-        </div>
-        <div class="demo-grid">
-          <button
-            v-for="item in demoAccounts"
-            :key="item.username"
-            type="button"
-            class="demo-card"
-            @click="fillDemo(item)"
-          >
-            <span class="demo-label">{{ item.label }}</span>
-            <span class="demo-user">{{ item.username }}</span>
-            <small>{{ item.password }}</small>
-          </button>
-        </div>
+      <div v-if="tab === 'login'" class="demo-line">
+        <span class="demo-label">演示账号</span>
+        <button
+          v-for="item in demoAccounts"
+          :key="item.username"
+          type="button"
+          class="demo-chip"
+          :title="`点击填入：${item.username} / ${item.password}`"
+          @click="fillDemo(item)"
+        >
+          {{ item.label }}
+        </button>
       </div>
 
       <p class="auth-footer">© 课程智慧教学平台</p>
@@ -234,111 +219,99 @@ async function onRegister() {
 
 <style scoped>
 .login-page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 32px 20px;
-  color: #223246;
-  background-color: #edf3f9;
-  background-image:
-    radial-gradient(circle at 12% 12%, rgba(188, 212, 236, 0.55), transparent 34%),
-    radial-gradient(circle at 94% 90%, rgba(177, 204, 229, 0.48), transparent 36%);
+  justify-content: space-between;
+  padding: 40px clamp(24px, 6vw, 96px);
+  overflow: hidden;
+  background: #14261f url('/login-bg.jpg') center / cover no-repeat;
 }
 
-.login-card {
-  width: min(440px, 100%);
-  padding: 32px 36px 26px;
-  border: 1px solid #e5edf5;
-  border-radius: 20px;
-  background: #ffffff;
-  box-shadow: 0 24px 60px rgba(29, 54, 87, 0.14);
+.login-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 24, 20, 0.78) 0%, rgba(10, 24, 20, 0.46) 35%, rgba(10, 24, 20, 0.15) 72%, rgba(10, 24, 20, 0.3) 100%),
+    linear-gradient(180deg, rgba(10, 24, 20, 0.18) 0%, rgba(10, 24, 20, 0.32) 100%);
 }
 
-.brand-head {
+.site-brand {
+  position: absolute;
+  top: 38px;
+  left: clamp(24px, 5vw, 72px);
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 11px;
+  color: #f8f1e4;
+}
+
+.site-brand h1 {
+  margin: 0;
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.28);
 }
 
 .brand-mark {
   display: grid;
   place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  color: #f2ead8;
-  background: #1d3657;
-  font-size: 22px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 248, 233, 0.45);
+  border-radius: 9px;
+  color: #f8f1e4;
+  background: rgba(15, 36, 30, 0.28);
+  font-size: 19px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
-.brand-text strong {
-  display: block;
-  color: #1b2d42;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-}
-
-.brand-text span {
-  display: block;
-  margin-top: 3px;
-  color: #8a9bad;
-  font-size: 11px;
-  letter-spacing: 1.6px;
+.login-card {
+  position: relative;
+  z-index: 1;
+  width: min(400px, 100%);
+  padding: 30px 32px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 22px;
+  background: #fffdf8;
+  box-shadow: 0 30px 80px rgba(8, 19, 15, 0.42), 0 2px 8px rgba(8, 19, 15, 0.12);
 }
 
 .auth-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-bottom: 22px;
-  padding: 4px;
-  border-radius: 12px;
-  background: #edf3f9;
+  display: flex;
+  gap: 26px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #e7dfd3;
 }
 
 .auth-tab {
-  padding: 10px 12px;
+  margin-bottom: -1px;
+  padding: 0 0 12px;
   border: 0;
-  border-radius: 9px;
-  color: #61758a;
+  border-bottom: 2px solid transparent;
+  color: #9a8b79;
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
-.auth-tab:hover:not(.active) {
-  color: #1e3a5f;
+.auth-tab:hover {
+  color: #345c50;
 }
 
 .auth-tab.active {
-  color: #ffffff;
-  background: #1e3a5f;
-  box-shadow: 0 5px 12px rgba(30, 58, 95, 0.16);
-}
-
-.auth-heading {
-  margin-bottom: 20px;
-}
-
-.auth-heading h2 {
-  margin: 0 0 7px;
-  color: #1b2d42;
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.auth-heading p {
-  margin: 0;
-  color: #6a7c90;
-  font-size: 13.5px;
-  line-height: 1.6;
+  color: #1f3d34;
+  border-bottom-color: #1f3d34;
+  font-weight: 600;
 }
 
 .auth-form {
@@ -364,15 +337,15 @@ async function onRegister() {
 .field label {
   display: block;
   margin-bottom: 7px;
-  color: #33475b;
+  color: #554b3e;
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.3px;
 }
 
 .field label small {
   margin-left: 4px;
-  color: #8b9caf;
+  color: #aa9d8c;
   font-weight: 400;
 }
 
@@ -382,69 +355,69 @@ async function onRegister() {
   gap: 12px;
 }
 
-.field-row .field {
-  margin-bottom: 15px;
-}
-
 :deep(.el-input__wrapper) {
-  height: 48px;
-  padding: 1px 14px;
+  height: 46px;
+  padding: 1px 13px;
   border-radius: 10px;
-  background: #f9fbfd;
-  box-shadow: 0 0 0 1px #dae4ee inset;
+  background: #fbf8f1;
+  box-shadow: 0 0 0 1px #e2dacd inset;
   transition: box-shadow 0.2s ease, background 0.2s ease;
 }
 
 :deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px #a6c3df inset;
+  box-shadow: 0 0 0 1px #c4b8a6 inset;
 }
 
 :deep(.el-input__wrapper.is-focus) {
   background: #ffffff;
-  box-shadow: 0 0 0 1px #3c75ad inset, 0 0 0 3px rgba(60, 117, 173, 0.11);
+  box-shadow: 0 0 0 1px #3f6d5f inset, 0 0 0 3px rgba(63, 109, 95, 0.11);
 }
 
 :deep(.el-input__inner) {
-  color: #1b2d42;
+  color: #26382f;
   font-size: 14px;
 }
 
 :deep(.el-input__inner::placeholder) {
-  color: #96a6b7;
+  color: #a99d8e;
 }
 
 :deep(.el-input__prefix-inner) {
-  color: #8ea1b4;
-  font-size: 17px;
+  color: #9e9181;
+  font-size: 16px;
 }
 
 :deep(.el-input__suffix) {
-  color: #8ea1b4;
+  color: #9e9181;
 }
 
 .form-extra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: -1px 0 17px;
-}
-
-.form-hint {
-  color: #8fa0b1;
-  font-size: 12px;
+  margin: -1px 0 16px;
 }
 
 :deep(.el-checkbox) {
   height: auto;
-  color: #61758a;
+  color: #786b5b;
 }
 
 :deep(.el-checkbox__label) {
   padding-left: 8px;
-  color: #61758a;
+  color: #786b5b;
   font-size: 12.5px;
   font-weight: 400;
+}
+
+:deep(.el-checkbox__inner:hover) {
+  border-color: #3f6d5f;
+}
+
+:deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+  border-color: #2f5a4d;
+  background: #2f5a4d;
+}
+
+:deep(.el-checkbox__input.is-checked + .el-checkbox__label) {
+  color: #2f5a4d;
 }
 
 .submit-btn.el-button {
@@ -453,140 +426,106 @@ async function onRegister() {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 50px;
+  height: 48px;
   margin: 0;
   border: none;
   border-radius: 10px;
-  color: #ffffff !important;
-  background: #245788;
-  box-shadow: 0 8px 18px rgba(36, 87, 136, 0.22);
+  color: #fffaf0 !important;
+  background: #1f3d34;
+  box-shadow: 0 8px 18px rgba(31, 61, 52, 0.22);
   font-family: inherit;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 2px;
+  letter-spacing: 5px;
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .submit-btn.el-button:hover,
 .submit-btn.el-button:focus-visible {
-  color: #ffffff !important;
-  background: #1d4a77;
-  box-shadow: 0 11px 22px rgba(36, 87, 136, 0.28);
+  color: #fffaf0 !important;
+  background: #163329;
+  box-shadow: 0 11px 22px rgba(24, 51, 42, 0.28);
   transform: translateY(-1px);
 }
 
 .submit-btn .el-icon {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: 0;
 }
 
-.demo-panel {
-  margin-top: 20px;
-  padding: 13px 13px 12px;
-  border: 1px solid #e3ebf4;
-  border-radius: 14px;
-  background: #f7fafd;
-}
-
-.demo-title {
+.demo-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 9px;
-  color: #33475b;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.demo-title small {
-  color: #8fa0b1;
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.demo-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-}
-
-.demo-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid #dce6f0;
-  border-radius: 9px;
-  background: #ffffff;
-  cursor: pointer;
-  font-family: inherit;
-  text-align: left;
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.demo-card:hover {
-  border-color: #9ebedb;
-  background: #f9fcff;
-  box-shadow: 0 5px 12px rgba(36, 87, 136, 0.08);
-  transform: translateY(-1px);
+  margin-top: 19px;
+  padding-top: 16px;
+  border-top: 1px solid #ebe3d7;
 }
 
 .demo-label {
-  color: #33475b;
+  margin-right: 2px;
+  color: #ad9f8d;
+  font-size: 11.5px;
+}
+
+.demo-chip {
+  padding: 5px 11px;
+  border: 1px solid #e0d6c7;
+  border-radius: 999px;
+  color: #6f6252;
+  background: transparent;
+  font-family: inherit;
   font-size: 12px;
-  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.demo-user {
-  max-width: 100%;
-  overflow: hidden;
-  color: #60758a;
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.demo-card small {
-  color: #8fa0b1;
-  font-size: 10.5px;
+.demo-chip:hover {
+  border-color: #b9ab98;
+  color: #2e4d42;
+  background: #f3ecdf;
 }
 
 .auth-footer {
-  margin: 22px 0 0;
-  color: #8fa0b1;
-  font-size: 11px;
+  margin: 19px 0 0;
+  color: #b4a695;
+  font-size: 10.5px;
   text-align: center;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .login-page {
     align-items: flex-start;
-    padding: 18px 16px;
+    justify-content: center;
+    padding: 90px 16px 28px;
+    background-position: 42% center;
+  }
+
+  .login-page::before {
+    background: linear-gradient(180deg, rgba(10, 24, 20, 0.66) 0%, rgba(10, 24, 20, 0.44) 34%, rgba(10, 24, 20, 0.3) 100%);
+  }
+
+  .site-brand {
+    top: 28px;
+    left: 22px;
+  }
+
+  .site-brand h1 {
+    font-size: 20px;
   }
 
   .login-card {
-    padding: 28px 22px 22px;
+    padding: 26px 22px 21px;
     border-radius: 18px;
   }
+}
 
-  .auth-heading h2 {
-    font-size: 24px;
-  }
-
+@media (max-width: 390px) {
   .field-row {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-
-  .demo-grid {
-    gap: 6px;
-  }
-
-  .demo-card {
-    padding: 8px;
   }
 }
 
