@@ -125,6 +125,43 @@
         </el-tab-pane>
       </el-tabs>
     </el-dialog>
+
+    <!-- 知识点共现详情对话框 -->
+    <el-dialog v-model="relationDialog" :title="relationTitle" width="680px">
+      <div class="relation-intro">
+        <div class="relation-pair">
+          <span>{{ relationData.left?.name }}</span>
+          <i>↔</i>
+          <span>{{ relationData.right?.name }}</span>
+        </div>
+        <p>这两个知识点共同出现在以下题目 / 作业 / 实验中</p>
+      </div>
+      <el-tabs v-model="relationTab">
+        <el-tab-pane name="questions" :label="`共同题目(${relationData.questions?.length || 0})`">
+          <el-table :data="relationData.questions || []" size="small">
+            <el-table-column prop="id" label="ID" width="60" />
+            <el-table-column label="题干" min-width="300">
+              <template #default="{ row }"><span v-html="stripHtml(row.stem)"></span></template>
+            </el-table-column>
+            <el-table-column label="难度" width="80">
+              <template #default="{ row }">{{ { 1: '简单', 2: '中等', 3: '困难' }[row.difficulty] }}</template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
+        <el-tab-pane name="homeworks" :label="`共同作业(${relationData.homeworks?.length || 0})`">
+          <el-table :data="relationData.homeworks || []" size="small">
+            <el-table-column prop="id" label="ID" width="60" />
+            <el-table-column prop="title" label="作业标题" min-width="280" />
+          </el-table>
+        </el-tab-pane>
+        <el-tab-pane name="experiments" :label="`共同实验(${relationData.experiments?.length || 0})`">
+          <el-table :data="relationData.experiments || []" size="small">
+            <el-table-column prop="id" label="ID" width="60" />
+            <el-table-column prop="title" label="实验标题" min-width="280" />
+          </el-table>
+        </el-tab-pane>
+      </el-tabs>
+    </el-dialog>
   </div>
 </template>
 
@@ -152,6 +189,12 @@ const chapterDialog = ref(false)
 const pointDialog = ref(false)
 const linkDialog = ref(false)
 const linkData = ref({})
+const relationDialog = ref(false)
+const relationTab = ref('questions')
+const relationData = ref({ left: null, right: null, questions: [], homeworks: [], experiments: [] })
+const relationTitle = computed(() => relationData.value.left && relationData.value.right
+  ? `知识点共现：${relationData.value.left.name} ↔ ${relationData.value.right.name}`
+  : '知识点共现详情')
 const chapterForm = reactive({ id: null, name: '', sortNo: 0, description: '' })
 const pointForm = reactive({ id: null, chapterId: null, name: '', sortNo: 0, description: '' })
 
@@ -256,10 +299,40 @@ function openPointUnder(chapter) {
   pointDialog.value = true
 }
 
+function commonById(a, b) {
+  const ids = new Set((b || []).map(item => item.id))
+  return (a || []).filter(item => ids.has(item.id))
+}
+
+async function openRelationDialog(link) {
+  const leftId = link?.sourcePointId
+  const rightId = link?.targetPointId
+  if (!leftId || !rightId) return
+  const [left, right] = await Promise.all([
+    request.get(`/knowledge/point/${leftId}/links`),
+    request.get(`/knowledge/point/${rightId}/links`)
+  ])
+  const data = {
+    left: left.point || { id: leftId, name: link.sourceName || '' },
+    right: right.point || { id: rightId, name: link.targetName || '' },
+    questions: commonById(left.questions, right.questions),
+    homeworks: commonById(left.homeworks, right.homeworks),
+    experiments: commonById(left.experiments, right.experiments)
+  }
+  relationData.value = data
+  if (!data.questions.length && !data.homeworks.length && !data.experiments.length) {
+    ElMessage.info('这两个知识点当前没有共同资源')
+    return
+  }
+  relationTab.value = data.questions.length ? 'questions' : (data.homeworks.length ? 'homeworks' : 'experiments')
+  relationDialog.value = true
+}
+
 async function loadGraph() {
   const data = await request.get('/knowledge/graph', { params: { courseId: courseId.value } })
   if (chart) chart.dispose()
   chart = echarts.init(graphRef.value)
+  const nodeById = new Map((data.nodes || []).map(node => [node.id, node]))
   chart.setOption({
     title: { text: '课程知识图谱', left: 'center' },
     tooltip: {
@@ -283,16 +356,24 @@ async function loadGraph() {
       roam: true,
       categories: [{ name: '章节' }, { name: '知识点' }],
       data: data.nodes,
-      links: (data.links || []).map(l => ({
-        ...l,
-        lineStyle: l.relation === 'shared'
-          ? { color: '#e6a23c', type: 'dashed', width: 1.4, opacity: 0.8 }
-          : { color: '#c5cfdb', width: 1, opacity: 0.9 }
-      })),
+      links: (data.links || []).map(l => {
+        const source = nodeById.get(l.source)
+        const target = nodeById.get(l.target)
+        return {
+          ...l,
+          sourcePointId: source?.pointId || null,
+          targetPointId: target?.pointId || null,
+          sourceName: source?.name || '',
+          targetName: target?.name || '',
+          lineStyle: l.relation === 'shared'
+            ? { color: '#e6a23c', type: 'dashed', width: 1.4, opacity: 0.8 }
+            : { color: '#c5cfdb', width: 1, opacity: 0.9 }
+        }
+      }),
       label: { show: true, position: 'right', fontSize: 11 },
       force: { repulsion: 260, edgeLength: [60, 180] },
       lineStyle: { color: 'source', curveness: 0.1 },
-      emphasis: { focus: 'adjacency' }
+      emphasis: { focus: 'adjacency', lineStyle: { width: 2.5, opacity: 1 } }
     }]
   })
   chart.off('click')
@@ -300,6 +381,8 @@ async function loadGraph() {
     if (p.dataType === 'node' && p.data.pointId) {
       linkData.value = await request.get(`/knowledge/point/${p.data.pointId}/links`)
       linkDialog.value = true
+    } else if (p.dataType === 'edge' && p.data.relation === 'shared') {
+      await openRelationDialog(p.data)
     }
   })
 }
@@ -436,5 +519,31 @@ onMounted(loadCourses)
 .graph-tip {
   margin-left: auto;
   color: #909399;
+}
+.relation-intro {
+  margin-bottom: 8px;
+  padding: 14px 16px;
+  border: 1px solid #e4edf5;
+  border-radius: 8px;
+  background: #f6f9fc;
+}
+.relation-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #30506a;
+  font-size: 14px;
+  font-weight: 600;
+}
+.relation-pair i {
+  color: #e6a23c;
+  font-style: normal;
+  font-weight: 700;
+}
+.relation-intro p {
+  margin: 7px 0 0;
+  color: #909399;
+  font-size: 12px;
 }
 </style>
