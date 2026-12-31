@@ -6,6 +6,7 @@
     </header>
 
     <section class="login-card" aria-label="登录或注册">
+      <span class="card-stamp" aria-hidden="true">课</span>
       <div class="auth-tabs" role="tablist" aria-label="登录或注册">
         <button
           type="button"
@@ -223,7 +224,7 @@ async function onRegister() {
   min-height: 100vh;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 40px clamp(24px, 6vw, 96px);
   overflow: hidden;
   background: #14261f url('/login-bg.jpg') center / cover no-repeat;
@@ -277,13 +278,58 @@ async function onRegister() {
   z-index: 1;
   width: min(400px, 100%);
   padding: 30px 32px 24px;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.62);
   border-radius: 22px;
   background: #fffdf8;
   box-shadow: 0 30px 80px rgba(8, 19, 15, 0.42), 0 2px 8px rgba(8, 19, 15, 0.12);
 }
 
+.login-card::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(137, 108, 74, 0.14);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.login-card::after {
+  content: '';
+  position: absolute;
+  top: 38px;
+  bottom: 38px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #bd6848 0 25%, #d0a13d 25% 50%, #4e8777 50% 75%, #395b83 75% 100%);
+  opacity: 0.82;
+}
+
+.card-stamp {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(184, 94, 61, 0.55);
+  border-radius: 50%;
+  color: #b45d3e;
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.84;
+  transform: rotate(9deg);
+  box-shadow: inset 0 0 0 2px #fffdf8, inset 0 0 0 3px rgba(184, 94, 61, 0.22);
+  pointer-events: none;
+}
+
 .auth-tabs {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 26px;
   margin-bottom: 24px;
@@ -302,6 +348,18 @@ async function onRegister() {
   font-weight: 500;
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.auth-tab::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  vertical-align: 2px;
 }
 
 .auth-tab:hover {
@@ -471,6 +529,9 @@ async function onRegister() {
 }
 
 .demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 11px;
   border: 1px solid #e0d6c7;
   border-radius: 999px;
@@ -481,6 +542,18 @@ async function onRegister() {
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
+
+.demo-chip::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--chip-dot, #b48d6f);
+}
+
+.demo-chip:nth-of-type(1) { --chip-dot: #b45d3e; }
+.demo-chip:nth-of-type(2) { --chip-dot: #3f786a; }
+.demo-chip:nth-of-type(3) { --chip-dot: #47688f; }
 
 .demo-chip:hover {
   border-color: #b9ab98;
