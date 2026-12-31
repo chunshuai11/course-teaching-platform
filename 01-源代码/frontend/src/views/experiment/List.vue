@@ -1,10 +1,10 @@
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <el-select v-model="query.courseId" placeholder="全部课程" clearable style="width: 200px" @change="load">
+      <el-select v-model="filters.courseId" placeholder="全部课程" clearable style="width: 200px">
         <el-option v-for="c in courses" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
-      <el-button type="primary" @click="load">查询</el-button>
+      <el-button type="primary" @click="search">查询</el-button>
       <el-button @click="reset">重置</el-button>
       <el-button v-if="canManage" type="success" style="margin-left: auto" @click="openEdit(null)">创建实验</el-button>
     </div>
@@ -93,6 +93,7 @@ const loading = ref(false)
 const courses = ref([])
 const points = ref([])
 const query = reactive({ page: 1, size: 10, courseId: null })
+const filters = reactive({ courseId: null })
 const editVisible = ref(false)
 const editing = reactive({ id: null, title: '', courseId: null, description: '', starterCode: '', testCases: '', timeLimitMs: 5000, kpIds: [] })
 
@@ -108,7 +109,12 @@ async function load() {
 }
 
 function reset() {
-  query.courseId = null
+  filters.courseId = null
+  search()
+}
+
+function search() {
+  query.courseId = filters.courseId || null
   query.page = 1
   load()
 }
@@ -158,8 +164,8 @@ async function remove(row) {
 
 onMounted(async () => {
   const qc = Number(route.query.courseId)
-  if (qc) query.courseId = qc
-  load()
+  if (qc) filters.courseId = qc
+  search()
   const cs = await request.get('/course/all')
   courses.value = store.role === 'TEACHER'
     ? cs.filter(c => c.teacherId === store.user?.id)

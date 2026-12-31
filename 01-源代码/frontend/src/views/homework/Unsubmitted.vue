@@ -11,7 +11,6 @@
           <span class="meta-item"><el-icon><EditPen /></el-icon>已提交 {{ data.submittedCount }}/{{ data.studentCount }}</span>
         </div>
       </div>
-      <el-button plain @click="$router.push('/homework/detail/' + data.id)">返回作业详情</el-button>
     </div>
 
     <div class="page-card" style="margin: 16px 16px 0">
@@ -30,12 +29,11 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import request from '../../api/request'
 import BackButton from '../../components/BackButton.vue'
 
 const route = useRoute()
-const router = useRouter()
 const data = ref({})
 
 const CHIP_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4', '#FF9800', '#5C7CFA']

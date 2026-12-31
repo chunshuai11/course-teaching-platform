@@ -214,6 +214,7 @@ public class KnowledgeService {
                 Map<String, Object> link = new HashMap<>();
                 link.put("source", "c" + p.getChapterId());
                 link.put("target", "p" + p.getId());
+                link.put("relation", "chapter");
                 links.add(link);
             }
         }
@@ -241,6 +242,7 @@ public class KnowledgeService {
             Map<String, Object> link = new HashMap<>();
             link.put("source", parts[0]);
             link.put("target", parts[1]);
+            link.put("relation", "shared");
             link.put("weight", en.getValue());
             links.add(link);
         }

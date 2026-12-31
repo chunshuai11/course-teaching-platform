@@ -11,6 +11,11 @@
 
     <el-tabs v-model="tab">
       <el-tab-pane label="图谱视图" name="graph">
+        <div class="graph-hint">
+          <span><i class="graph-line chapter"></i>章节 — 知识点：归属关系</span>
+          <span><i class="graph-line shared"></i>知识点 — 知识点：共同出现在同一题目 / 作业 / 实验</span>
+          <span class="graph-tip">拖动或滚轮缩放，点击知识点查看关联内容</span>
+        </div>
         <div ref="graphRef" style="width: 100%; height: 560px" />
       </el-tab-pane>
       <el-tab-pane label="章节管理" name="chapters">
@@ -258,9 +263,18 @@ async function loadGraph() {
   chart.setOption({
     title: { text: '课程知识图谱', left: 'center' },
     tooltip: {
-      formatter: p => p.dataType === 'node'
-        ? `${p.name}${p.data.linkCount != null ? '<br/>关联资源：' + p.data.linkCount : ''}`
-        : ''
+      formatter: p => {
+        if (p.dataType === 'node') {
+          return `${p.name}${p.data.linkCount != null ? '<br/>关联资源：' + p.data.linkCount + ' 项' : ''}`
+        }
+        if (p.dataType === 'edge') {
+          if (p.data && p.data.relation === 'shared') {
+            return '知识点之间有关联<br/>共同出现在同一题目 / 作业 / 实验：' + (p.data.weight || 1) + ' 项'
+          }
+          return '章节归属关系'
+        }
+        return ''
+      }
     },
     legend: [{ data: ['章节', '知识点'], left: 'left' }],
     series: [{
@@ -269,7 +283,12 @@ async function loadGraph() {
       roam: true,
       categories: [{ name: '章节' }, { name: '知识点' }],
       data: data.nodes,
-      links: data.links,
+      links: (data.links || []).map(l => ({
+        ...l,
+        lineStyle: l.relation === 'shared'
+          ? { color: '#e6a23c', type: 'dashed', width: 1.4, opacity: 0.8 }
+          : { color: '#c5cfdb', width: 1, opacity: 0.9 }
+      })),
       label: { show: true, position: 'right', fontSize: 11 },
       force: { repulsion: 260, edgeLength: [60, 180] },
       lineStyle: { color: 'source', curveness: 0.1 },
@@ -388,5 +407,34 @@ onMounted(loadCourses)
 }
 .kp-count {
   margin-right: 4px;
+}
+.graph-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin: 4px 0 8px;
+  color: #606266;
+  font-size: 12px;
+}
+.graph-hint span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.graph-line {
+  display: inline-block;
+  width: 24px;
+  height: 0;
+}
+.graph-line.chapter {
+  border-top: 1px solid #c5cfdb;
+}
+.graph-line.shared {
+  border-top: 1.5px dashed #e6a23c;
+}
+.graph-tip {
+  margin-left: auto;
+  color: #909399;
 }
 </style>

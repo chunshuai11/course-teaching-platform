@@ -1,18 +1,18 @@
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <el-select v-model="query.courseId" placeholder="全部课程" clearable style="width: 180px" @change="load">
+      <el-select v-model="filters.courseId" placeholder="全部课程" clearable style="width: 180px">
         <el-option v-for="c in courses" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
-      <el-select v-model="query.classId" placeholder="全部班级" clearable style="width: 180px" @change="load">
+      <el-select v-model="filters.classId" placeholder="全部班级" clearable style="width: 180px">
         <el-option v-for="c in classes" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
-      <el-select v-model="query.status" placeholder="提交状态" clearable style="width: 140px" @change="load">
+      <el-select v-model="filters.status" placeholder="提交状态" clearable style="width: 140px">
         <el-option label="未开始" value="NOT_STARTED" />
         <el-option label="进行中" value="IN_PROGRESS" />
         <el-option label="已截止" value="ENDED" />
       </el-select>
-      <el-button type="primary" @click="load">查询</el-button>
+      <el-button type="primary" @click="search">查询</el-button>
       <el-button @click="reset">重置</el-button>
       <el-button v-if="canManage" type="success" style="margin-left: auto" @click="openEdit(null)">布置作业</el-button>
     </div>
@@ -124,6 +124,7 @@ const courses = ref([])
 const classes = ref([])
 const points = ref([])
 const query = reactive({ page: 1, size: 10, courseId: null, classId: null, status: '' })
+const filters = reactive({ courseId: null, classId: null, status: '' })
 const editVisible = ref(false)
 const editing = reactive({ id: null, title: '', courseId: null, classId: null, startTime: null, deadline: null, content: '', kpIds: [] })
 
@@ -136,9 +137,16 @@ function percent(row) {
 }
 
 function reset() {
-  query.courseId = null
-  query.classId = null
-  query.status = ''
+  filters.courseId = null
+  filters.classId = null
+  filters.status = ''
+  search()
+}
+
+function search() {
+  query.courseId = filters.courseId || null
+  query.classId = filters.classId || null
+  query.status = filters.status || ''
   query.page = 1
   load()
 }
@@ -202,8 +210,8 @@ async function remove(row) {
 
 onMounted(async () => {
   const qc = Number(route.query.courseId)
-  if (qc) query.courseId = qc
-  load()
+  if (qc) filters.courseId = qc
+  search()
   const [cs, cl] = await Promise.all([request.get('/course/all'), request.get('/class/all')])
   courses.value = store.role === 'TEACHER'
     ? cs.filter(c => c.teacherId === store.user?.id)
