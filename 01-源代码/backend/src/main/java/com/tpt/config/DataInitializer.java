@@ -110,10 +110,14 @@ public class DataInitializer implements CommandLineRunner {
         Clazz c4 = clazz("软件工程2班", "2023级", "软件工程", t2.getId());
 
         // ===== 学生 =====
-        List<User> stu1 = students("20240101", c1);
-        List<User> stu2 = students("20240102", c2);
-        List<User> stu3 = students("20230101", c3);
-        List<User> stu4 = students("20230102", c4);
+        List<User> stu1 = students("20240101", c1, new String[]{
+                "张伟", "李娜", "王芳", "刘洋", "陈静", "杨帆", "赵磊", "孙丽", "周强", "吴敏"});
+        List<User> stu2 = students("20240102", c2, new String[]{
+                "陈子涵", "林思远", "黄雨桐", "徐嘉豪", "朱雨菲", "胡浩然", "郭思彤", "何俊杰", "高梦洁", "罗文博"});
+        List<User> stu3 = students("20230101", c3, new String[]{
+                "孙昊然", "李诗涵", "周子轩", "王梓萱", "吴俊熙", "刘欣怡", "陈志远", "赵语嫣", "黄嘉懿", "周博涛"});
+        List<User> stu4 = students("20230102", c4, new String[]{
+                "刘思琪", "王宇轩", "李佳宁", "张浩宇", "陈思雨", "杨子浩", "赵梦琪", "黄文轩", "徐婉清", "何宇航"});
 
         // ===== 课程 =====
         Course javaCourse = course("Java程序设计", "CS101", t1.getId(),
@@ -138,6 +142,8 @@ public class DataInitializer implements CommandLineRunner {
         QuestionType dt1 = qtype(dbCourse.getId(), "单选题", "四选一");
         QuestionType dt2 = qtype(dbCourse.getId(), "判断题", "判断对错");
         QuestionType dt3 = qtype(dbCourse.getId(), "简答题", "文字作答");
+        QuestionType dt4 = qtype(dbCourse.getId(), "填空题", "补全SQL关键字、函数或子句");
+        QuestionType dt5 = qtype(dbCourse.getId(), "编程题", "编写SQL查询语句");
 
         // ===== 知识图谱 =====
         KnowledgeChapter jc1 = chapter(javaCourse.getId(), "第1章 Java语言基础", "Java语法、数据类型、运算符与流程控制", 1);
@@ -203,6 +209,56 @@ public class DataInitializer implements CommandLineRunner {
                 null, "public class Main {\n  public static void main(String[] args) {\n"
                         + "    for (int i = 1; i <= 100; i++) {\n      if (i % 3 == 0) System.out.println(i);\n    }\n  }\n}",
                 "for循环遍历并用%判断整除。", 1);
+        Question jq16 = question(javaCourse.getId(), jt1.getId(),
+                "在Java中，下列哪种方式可以正确创建一个长度为5的int数组？",
+                opts("A. int[] arr = new int[5];", "B. int arr[5];",
+                        "C. int[] arr = new int(5);", "D. int arr = new int[5];"),
+                "A", "Java创建数组使用 new 类型[长度] 的语法，int arr[5]; 和 new int(5) 都不是合法写法。", 2);
+        Question jq17 = question(javaCourse.getId(), jt1.getId(),
+                "下列关于String和StringBuilder的说法，正确的是？",
+                opts("A. String对象不可变，StringBuilder对象可变", "B. String和StringBuilder都是线程安全的",
+                        "C. StringBuilder只能存储基本类型", "D. String不能进行字符串拼接"),
+                "A", "String创建后内容不可变；StringBuilder表示可变字符序列，本身不是线程安全的。", 2);
+        Question jq18 = question(javaCourse.getId(), jt1.getId(),
+                "子类构造方法中，用于调用父类带参构造方法的语句是？",
+                opts("A. this(...)", "B. super(...)", "C. parent(...)", "D. extends(...)"),
+                "B", "super(...) 用于调用父类构造方法，this(...) 用于调用本类其他构造方法。", 2);
+        Question jq19 = question(javaCourse.getId(), jt2.getId(),
+                "在try-catch-finally结构中，无论是否发生异常，finally块中的代码通常都会执行。",
+                null, "正确", "finally块用于释放资源，除System.exit等特殊情况外都会执行。", 1);
+        Question jq20 = question(javaCourse.getId(), jt2.getId(),
+                "对String变量使用“+”拼接后，该变量原来指向的字符串对象内容会被修改。",
+                null, "错误", "String对象不可变，拼接后会生成新的字符串对象。", 2);
+        Question jq21 = question(javaCourse.getId(), jt3.getId(),
+                "Java中用于捕获异常的关键字是____。",
+                null, "catch", "try块中抛出的异常可以由catch块捕获处理。", 1);
+        Question jq22 = question(javaCourse.getId(), jt3.getId(),
+                "Java集合框架中，List接口最常用的两个实现类是ArrayList和____。",
+                null, "LinkedList", "ArrayList基于动态数组，LinkedList基于双向链表。", 2);
+        Question jq23 = question(javaCourse.getId(), jt4.getId(),
+                "简述Java中final关键字修饰类、方法和变量时的不同作用。",
+                null, "final修饰类表示该类不能被继承；修饰方法表示该方法不能被子类重写；"
+                        + "修饰变量表示该变量为常量，只能赋值一次，引用类型变量不能重新指向其他对象。",
+                "分别从类、方法、变量三种修饰位置作答。", 2);
+        Question jq24 = question(javaCourse.getId(), jt4.getId(),
+                "简述ArrayList和LinkedList的主要区别及适用场景。",
+                null, "ArrayList底层是动态数组，按下标访问快，中间插入和删除需要移动元素；"
+                        + "LinkedList底层是双向链表，插入删除节点快，按下标访问需要遍历。"
+                        + "频繁随机访问用ArrayList，频繁在头部或中间增删可用LinkedList。",
+                "从底层结构、访问效率、增删效率和使用场景说明。", 2);
+        Question jq25 = question(javaCourse.getId(), jt5.getId(),
+                "从键盘输入一个整数n，输出1到n的累加和。",
+                null, "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n"
+                        + "    Scanner sc = new Scanner(System.in);\n    int n = sc.nextInt();\n    long sum = 0;\n"
+                        + "    for (int i = 1; i <= n; i++) {\n      sum += i;\n    }\n    System.out.println(sum);\n  }\n}",
+                "使用循环从1累加到n，用long保存结果避免溢出。", 1);
+        Question jq26 = question(javaCourse.getId(), jt5.getId(),
+                "从键盘输入一个字符串，判断它是否为回文串（正读和反读相同），是输出YES，否则输出NO。",
+                null, "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n"
+                        + "    Scanner sc = new Scanner(System.in);\n    String s = sc.nextLine();\n"
+                        + "    String r = new StringBuilder(s).reverse().toString();\n"
+                        + "    System.out.println(s.equals(r) ? \"YES\" : \"NO\");\n  }\n}",
+                "使用StringBuilder.reverse()得到反转字符串，再用equals比较内容。", 2);
 
         // ===== 题目(数据库) =====
         Question dq1 = question(dbCourse.getId(), dt1.getId(), "SQL中用于查询数据的关键字是？",
@@ -236,6 +292,57 @@ public class DataInitializer implements CommandLineRunner {
                 null, "作用：加快数据查询速度。优点：提升检索效率；缺点：占用额外存储空间，"
                         + "插入/更新/删除数据时需要维护索引，降低写性能。",
                 "从查询与写入两个角度说明。", 2);
+        Question dq11 = question(dbCourse.getId(), dt1.getId(),
+                "在SQL查询中，用于对GROUP BY分组后的结果再次筛选的子句是？",
+                opts("A. WHERE", "B. HAVING", "C. ORDER BY", "D. LIMIT"), "B",
+                "WHERE用于分组前过滤行，HAVING用于分组后过滤组。", 2);
+        Question dq12 = question(dbCourse.getId(), dt1.getId(),
+                "MySQL中，用于限制SELECT查询返回行数的关键字是？",
+                opts("A. LIMIT", "B. WHERE", "C. ORDER BY", "D. DISTINCT"), "A",
+                "LIMIT可以指定返回记录的最大数量，常用于分页查询。", 1);
+        Question dq13 = question(dbCourse.getId(), dt1.getId(),
+                "在SQL中，用于统计查询结果行数的聚合函数是？",
+                opts("A. COUNT(*)", "B. SUM", "C. AVG", "D. MAX"), "A",
+                "COUNT(*)统计结果集中的行数，SUM/AVG/MAX用于数值计算或求最大值。", 1);
+        Question dq14 = question(dbCourse.getId(), dt2.getId(),
+                "在SQL中，WHERE子句可以直接对GROUP BY分组后的结果进行筛选。",
+                null, "错误", "WHERE在分组前过滤行；分组后的筛选应使用HAVING。", 2);
+        Question dq15 = question(dbCourse.getId(), dt2.getId(),
+                "InnoDB存储引擎支持事务，可以使用ROLLBACK撤销未提交的事务。",
+                null, "正确", "InnoDB支持ACID事务和回滚；MyISAM不支持事务。", 2);
+        Question dq16 = question(dbCourse.getId(), dt4.getId(),
+                "SQL中用于对查询结果排序的子句是____。",
+                null, "ORDER BY", "ORDER BY用于按一个或多个列排序，可配合ASC/DESC。", 1);
+        Question dq17 = question(dbCourse.getId(), dt4.getId(),
+                "SQL中用于计算某列平均值的聚合函数是____。",
+                null, "AVG", "AVG(列名)计算非空值的平均数。", 1);
+        Question dq18 = question(dbCourse.getId(), dt4.getId(),
+                "SQL中用于合并多个SELECT查询结果（自动去重）的关键字是____。",
+                null, "UNION", "UNION合并结果并去重；UNION ALL保留重复行。", 2);
+        Question dq19 = question(dbCourse.getId(), dt4.getId(),
+                "SQL中判断某个字段值为空时，应使用 IS ____。",
+                null, "NULL", "判断空值不能使用= NULL，要使用IS NULL或IS NOT NULL。", 1);
+        Question dq20 = question(dbCourse.getId(), dt3.getId(),
+                "简述视图（View）是什么，以及使用视图的两个优点。",
+                null, "视图是基于SQL查询结果创建的虚拟表，本身不存储数据。"
+                        + "优点：简化复杂查询；隐藏底层表结构或敏感字段，提高数据安全性；"
+                        + "提供逻辑数据独立性。",
+                "答出虚拟表、不存储数据，并说明简化查询或安全控制等优点。", 2);
+        Question dq21 = question(dbCourse.getId(), dt3.getId(),
+                "简述第三范式（3NF）的含义及其与第二范式（2NF）的关系。",
+                null, "在满足2NF的基础上，非主属性不能传递依赖于主键，"
+                        + "即非主属性之间不能存在依赖关系。3NF用于减少数据冗余和更新异常。",
+                "说明3NF是在2NF基础上消除非主属性对主键的传递依赖。", 2);
+        Question dq22 = question(dbCourse.getId(), dt5.getId(),
+                "已知成绩表 score(student_id, course, score)，写一条SQL查询每门课程的平均分，并按平均分从高到低排序。",
+                null, "SELECT course, AVG(score) AS avg_score FROM score GROUP BY course ORDER BY avg_score DESC;",
+                "按course分组，使用AVG(score)计算平均分，再用ORDER BY DESC排序。", 2);
+        Question dq23 = question(dbCourse.getId(), dt5.getId(),
+                "已知学生表 student(id, student_no, name) 和成绩表 score(student_id, course, score)，"
+                        + "查询选修了“数据库原理”课程的学生学号和姓名。",
+                null, "SELECT s.student_no, s.name FROM student s JOIN score sc ON sc.student_id = s.id "
+                        + "WHERE sc.course = '数据库原理';",
+                "通过student_id关联两张表，再用WHERE筛选课程名称。", 2);
 
         // ===== 题目-知识点关联 =====
         link(javaCourse.getId(), jp1.getId(), "question", jq1.getId());
@@ -262,6 +369,32 @@ public class DataInitializer implements CommandLineRunner {
         link(dbCourse.getId(), dp4.getId(), "question", dq3.getId());
         link(dbCourse.getId(), dp4.getId(), "question", dq9.getId());
         link(dbCourse.getId(), dp4.getId(), "question", dq10.getId());
+        // 新增题目的知识点关联（Java）
+        link(javaCourse.getId(), jp1.getId(), "question", jq16.getId());
+        link(javaCourse.getId(), jp1.getId(), "question", jq17.getId());
+        link(javaCourse.getId(), jp4.getId(), "question", jq18.getId());
+        link(javaCourse.getId(), jp1.getId(), "question", jq19.getId());
+        link(javaCourse.getId(), jp3.getId(), "question", jq20.getId());
+        link(javaCourse.getId(), jp1.getId(), "question", jq21.getId());
+        link(javaCourse.getId(), jp6.getId(), "question", jq22.getId());
+        link(javaCourse.getId(), jp4.getId(), "question", jq23.getId());
+        link(javaCourse.getId(), jp6.getId(), "question", jq24.getId());
+        link(javaCourse.getId(), jp2.getId(), "question", jq25.getId());
+        link(javaCourse.getId(), jp6.getId(), "question", jq26.getId());
+        // 新增题目的知识点关联（数据库）
+        link(dbCourse.getId(), dp3.getId(), "question", dq11.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq12.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq13.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq14.getId());
+        link(dbCourse.getId(), dp4.getId(), "question", dq15.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq16.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq17.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq18.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq19.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq20.getId());
+        link(dbCourse.getId(), dp2.getId(), "question", dq21.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq22.getId());
+        link(dbCourse.getId(), dp3.getId(), "question", dq23.getId());
 
         // ===== 作业 =====
         Homework hw1 = homework(javaCourse.getId(), c1.getId(), "作业一：Java基础编程练习",
@@ -452,8 +585,7 @@ public class DataInitializer implements CommandLineRunner {
         return u;
     }
 
-    private List<User> students(String noPrefix, Clazz clazz) {
-        String[] names = {"张伟", "李娜", "王芳", "刘洋", "陈静", "杨帆", "赵磊", "孙丽", "周强", "吴敏"};
+    private List<User> students(String noPrefix, Clazz clazz, String[] names) {
         List<User> list = new ArrayList<>();
         for (int i = 0; i < names.length; i++) {
             String no = noPrefix + String.format("%02d", i + 1);
