@@ -1,44 +1,11 @@
 <template>
-  <div class="portal-page">
-    <header class="masthead">
-      <div class="masthead-inner">
-        <div class="masthead-brand">
-          <span class="masthead-crest">课</span>
-          <div class="masthead-title">
-            <h1>课程智慧教学平台</h1>
-            <p>教务管理系统</p>
-          </div>
-        </div>
-        <div class="masthead-meta">
-          <span class="meta-date">{{ todayText }}</span>
-          <i class="meta-divider"></i>
-          <span class="auth-label"><el-icon><Lock /></el-icon>统一身份认证</span>
-        </div>
-      </div>
+  <main class="login-page">
+    <header class="site-brand">
+      <span class="brand-mark"><el-icon><Reading /></el-icon></span>
+      <h1>课程智慧教学平台</h1>
     </header>
 
-    <main class="portal-main">
-      <section class="portal-intro">
-        <p class="portal-kicker">教务管理 · 教学服务</p>
-        <h2>教务管理系统</h2>
-        <p class="portal-desc">课程 · 考试 · 实验 · 教学运行</p>
-
-        <div class="notice-board">
-          <div class="notice-heading">
-            <h3>通知公告</h3>
-            <span>NOTICES</span>
-          </div>
-          <ul class="notice-list">
-            <li v-for="notice in notices" :key="notice.title">
-              <span class="notice-tag">{{ notice.tag }}</span>
-              <span class="notice-title">{{ notice.title }}</span>
-              <time>{{ notice.date }}</time>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="login-card">
+    <section class="login-card" aria-label="登录或注册">
       <div class="auth-tabs" role="tablist" aria-label="登录或注册">
         <button
           type="button"
@@ -60,11 +27,6 @@
         >
           教师注册
         </button>
-      </div>
-
-      <div class="auth-heading">
-        <h2>{{ tab === 'login' ? '用户登录' : '教师注册' }}</h2>
-        <p>{{ tab === 'login' ? '请输入平台账号和密码' : '请填写教师账号信息' }}</p>
       </div>
 
       <el-form v-if="tab === 'login'" :model="form" class="auth-form" @keyup.enter="onLogin">
@@ -94,10 +56,9 @@
         </div>
         <div class="form-extra">
           <el-checkbox v-model="remember">记住用户名</el-checkbox>
-          <span class="form-hint">忘记密码请联系管理员</span>
         </div>
         <el-button class="submit-btn" size="large" :loading="loading" @click="onLogin">
-          登 录
+          登录
           <el-icon v-if="!loading"><ArrowRight /></el-icon>
         </el-button>
       </el-form>
@@ -178,14 +139,8 @@
       </div>
 
       <p class="auth-footer">© 课程智慧教学平台</p>
-      </section>
-    </main>
-
-    <footer class="portal-footer">
-      <span>版权所有 © 课程智慧教学平台</span>
-      <span>教务管理系统</span>
-    </footer>
-  </div>
+    </section>
+  </main>
 </template>
 
 <script setup>
@@ -197,7 +152,8 @@ import {
   Lock,
   Postcard,
   Message,
-  ArrowRight
+  ArrowRight,
+  Reading
 } from '@element-plus/icons-vue'
 import request from '../api/request'
 import { useUserStore } from '../store/user'
@@ -213,17 +169,6 @@ const form = reactive({
   password: ''
 })
 const regForm = reactive({ username: '', realName: '', password: '', email: '' })
-
-const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-const now = new Date()
-const todayText = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${weekdays[now.getDay()]}`
-
-const notices = [
-  { tag: '考试管理', title: '关于2026-2027学年第一学期期末考试安排的通知', date: '12-28' },
-  { tag: '实践教学', title: '关于开展本学期实验在线评测工作的通知', date: '12-24' },
-  { tag: '教师发展', title: '课程知识图谱建设专题培训安排', date: '12-19' },
-  { tag: '教学运行', title: '2026-2027学年第二学期选课工作预通知', date: '12-15' }
-]
 
 const demoAccounts = [
   { label: '管理员', username: 'admin', password: 'admin123' },
@@ -279,291 +224,100 @@ async function onRegister() {
 </script>
 
 <style scoped>
-.portal-page {
+.login-page {
+  position: relative;
   min-height: 100vh;
   display: flex;
-  flex-direction: column;
-  color: #223246;
-  background-color: #eef3f8;
-  background-image:
-    radial-gradient(circle at 7% 15%, rgba(202, 221, 239, 0.72), transparent 29%),
-    radial-gradient(circle at 95% 84%, rgba(168, 197, 223, 0.4), transparent 32%);
+  align-items: center;
+  justify-content: flex-end;
+  padding: 40px clamp(24px, 6vw, 96px);
+  overflow: hidden;
+  background: #14261f url('/login-bg.jpg') center / cover no-repeat;
 }
 
-.masthead {
-  border-bottom: 3px solid #b59356;
-  color: #ffffff;
-  background: #0c2c4b;
+.login-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 24, 20, 0.78) 0%, rgba(10, 24, 20, 0.46) 35%, rgba(10, 24, 20, 0.15) 72%, rgba(10, 24, 20, 0.3) 100%),
+    linear-gradient(180deg, rgba(10, 24, 20, 0.18) 0%, rgba(10, 24, 20, 0.32) 100%);
 }
 
-.masthead-inner {
-  width: min(1160px, calc(100% - 48px));
-  min-height: 88px;
-  margin: 0 auto;
+.site-brand {
+  position: absolute;
+  top: 38px;
+  left: clamp(24px, 5vw, 72px);
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  gap: 11px;
+  color: #f8f1e4;
 }
 
-.masthead-brand {
-  display: flex;
-  align-items: center;
-  gap: 15px;
+.site-brand h1 {
+  margin: 0;
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.28);
 }
 
-.masthead-crest {
+.brand-mark {
   display: grid;
   place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border: 1px solid rgba(215, 183, 119, 0.92);
-  border-radius: 50%;
-  color: #f3e3c2;
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
-  font-size: 21px;
-  font-weight: 600;
-  line-height: 1;
-  box-shadow: inset 0 0 0 2px #0c2c4b, inset 0 0 0 3px rgba(215, 183, 119, 0.36);
-}
-
-.masthead-title h1 {
-  margin: 0;
-  color: #ffffff;
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 2.5px;
-  line-height: 1.35;
-}
-
-.masthead-title p {
-  margin: 4px 0 0;
-  color: #a7bdd2;
-  font-size: 10.5px;
-  letter-spacing: 2.6px;
-}
-
-.masthead-meta {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: #aec3d7;
-  font-size: 12px;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
-}
-
-.meta-divider {
-  width: 1px;
-  height: 15px;
-  background: rgba(196, 217, 235, 0.26);
-}
-
-.auth-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border: 1px solid rgba(196, 217, 235, 0.27);
-  border-radius: 999px;
-  color: #d7e5f0;
-  background: rgba(255, 255, 255, 0.055);
-  font-size: 11.5px;
-  letter-spacing: 0.5px;
-}
-
-.auth-label .el-icon {
-  font-size: 12px;
-}
-
-.portal-main {
-  flex: 1;
-  width: min(1160px, calc(100% - 48px));
-  margin: 0 auto;
-  padding: 46px 0 44px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 424px;
-  gap: clamp(42px, 5.5vw, 82px);
-  align-items: center;
-}
-
-.portal-intro {
-  min-width: 0;
-}
-
-.portal-kicker {
-  margin: 0 0 13px;
-  color: #29608a;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 3.5px;
-}
-
-.portal-intro h2 {
-  margin: 0 0 13px;
-  color: #0b2f4f;
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
-  font-size: clamp(46px, 4.8vw, 62px);
-  font-weight: 700;
-  letter-spacing: 4px;
-  line-height: 1.22;
-}
-
-.portal-desc {
-  margin: 0;
-  color: #5e7891;
-  font-size: 14px;
-  letter-spacing: 1.8px;
-}
-
-.notice-board {
-  max-width: 620px;
-  margin-top: 35px;
-  padding: 23px 26px 8px;
-  border: 1px solid rgba(198, 215, 229, 0.88);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.7);
-  box-shadow: 0 14px 36px rgba(20, 57, 92, 0.065);
-}
-
-.notice-heading {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 4px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #143b5c;
-}
-
-.notice-heading h3 {
-  margin: 0;
-  color: #123555;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.notice-heading span {
-  color: #8199ae;
-  font-size: 10px;
-  letter-spacing: 1.8px;
-}
-
-.notice-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.notice-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid #e5edf4;
-}
-
-.notice-list li:last-child {
-  border-bottom: 0;
-}
-
-.notice-tag {
-  padding: 3px 8px;
-  border-radius: 3px;
-  color: #145b8e;
-  background: #e5f1fb;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.notice-title {
-  color: #223e56;
-  font-size: 13.5px;
-  line-height: 1.55;
-}
-
-.notice-list time {
-  color: #8299ad;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.portal-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  width: min(1160px, calc(100% - 48px));
-  margin: 0 auto;
-  padding: 14px 0 20px;
-  border-top: 1px solid rgba(117, 147, 175, 0.22);
-  color: #8197ad;
-  font-size: 11.5px;
-  letter-spacing: 0.4px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 248, 233, 0.45);
+  border-radius: 9px;
+  color: #f8f1e4;
+  background: rgba(15, 36, 30, 0.28);
+  font-size: 19px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
 .login-card {
-  width: 100%;
-  padding: 30px 34px 24px;
-  border: 1px solid #dce7f1;
-  border-top: 4px solid #0c2c4b;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 26px 60px rgba(15, 47, 78, 0.15), 0 2px 5px rgba(15, 47, 78, 0.04);
+  position: relative;
+  z-index: 1;
+  width: min(400px, 100%);
+  padding: 30px 32px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 22px;
+  background: #fffdf8;
+  box-shadow: 0 30px 80px rgba(8, 19, 15, 0.42), 0 2px 8px rgba(8, 19, 15, 0.12);
 }
 
 .auth-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-bottom: 22px;
-  padding: 4px;
-  border-radius: 12px;
-  background: #edf3f9;
+  display: flex;
+  gap: 26px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #e7dfd3;
 }
 
 .auth-tab {
-  padding: 10px 12px;
+  margin-bottom: -1px;
+  padding: 0 0 12px;
   border: 0;
-  border-radius: 9px;
-  color: #61758a;
+  border-bottom: 2px solid transparent;
+  color: #9a8b79;
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
-.auth-tab:hover:not(.active) {
-  color: #1e3a5f;
+.auth-tab:hover {
+  color: #345c50;
 }
 
 .auth-tab.active {
-  color: #ffffff;
-  background: #1e3a5f;
-  box-shadow: 0 5px 12px rgba(30, 58, 95, 0.16);
-}
-
-.auth-heading {
-  margin-bottom: 20px;
-}
-
-.auth-heading h2 {
-  margin: 0 0 7px;
-  color: #1b2d42;
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.auth-heading p {
-  margin: 0;
-  color: #6a7c90;
-  font-size: 13.5px;
-  line-height: 1.6;
+  color: #1f3d34;
+  border-bottom-color: #1f3d34;
+  font-weight: 600;
 }
 
 .auth-form {
@@ -589,15 +343,15 @@ async function onRegister() {
 .field label {
   display: block;
   margin-bottom: 7px;
-  color: #33475b;
+  color: #554b3e;
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.3px;
 }
 
 .field label small {
   margin-left: 4px;
-  color: #8b9caf;
+  color: #aa9d8c;
   font-weight: 400;
 }
 
@@ -607,69 +361,69 @@ async function onRegister() {
   gap: 12px;
 }
 
-.field-row .field {
-  margin-bottom: 15px;
-}
-
 :deep(.el-input__wrapper) {
-  height: 48px;
-  padding: 1px 14px;
+  height: 46px;
+  padding: 1px 13px;
   border-radius: 10px;
-  background: #f9fbfd;
-  box-shadow: 0 0 0 1px #dae4ee inset;
+  background: #fbf8f1;
+  box-shadow: 0 0 0 1px #e2dacd inset;
   transition: box-shadow 0.2s ease, background 0.2s ease;
 }
 
 :deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px #a6c3df inset;
+  box-shadow: 0 0 0 1px #c4b8a6 inset;
 }
 
 :deep(.el-input__wrapper.is-focus) {
   background: #ffffff;
-  box-shadow: 0 0 0 1px #3c75ad inset, 0 0 0 3px rgba(60, 117, 173, 0.11);
+  box-shadow: 0 0 0 1px #3f6d5f inset, 0 0 0 3px rgba(63, 109, 95, 0.11);
 }
 
 :deep(.el-input__inner) {
-  color: #1b2d42;
+  color: #26382f;
   font-size: 14px;
 }
 
 :deep(.el-input__inner::placeholder) {
-  color: #96a6b7;
+  color: #a99d8e;
 }
 
 :deep(.el-input__prefix-inner) {
-  color: #8ea1b4;
-  font-size: 17px;
+  color: #9e9181;
+  font-size: 16px;
 }
 
 :deep(.el-input__suffix) {
-  color: #8ea1b4;
+  color: #9e9181;
 }
 
 .form-extra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: -1px 0 17px;
-}
-
-.form-hint {
-  color: #8fa0b1;
-  font-size: 12px;
+  margin: -1px 0 16px;
 }
 
 :deep(.el-checkbox) {
   height: auto;
-  color: #61758a;
+  color: #786b5b;
 }
 
 :deep(.el-checkbox__label) {
   padding-left: 8px;
-  color: #61758a;
+  color: #786b5b;
   font-size: 12.5px;
   font-weight: 400;
+}
+
+:deep(.el-checkbox__inner:hover) {
+  border-color: #3f6d5f;
+}
+
+:deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+  border-color: #2f5a4d;
+  background: #2f5a4d;
+}
+
+:deep(.el-checkbox__input.is-checked + .el-checkbox__label) {
+  color: #2f5a4d;
 }
 
 .submit-btn.el-button {
@@ -678,40 +432,40 @@ async function onRegister() {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 50px;
+  height: 48px;
   margin: 0;
   border: none;
   border-radius: 10px;
-  color: #ffffff !important;
-  background: #245788;
-  box-shadow: 0 8px 18px rgba(36, 87, 136, 0.22);
+  color: #fffaf0 !important;
+  background: #1f3d34;
+  box-shadow: 0 8px 18px rgba(31, 61, 52, 0.22);
   font-family: inherit;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 2px;
+  letter-spacing: 5px;
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .submit-btn.el-button:hover,
 .submit-btn.el-button:focus-visible {
-  color: #ffffff !important;
-  background: #1d4a77;
-  box-shadow: 0 11px 22px rgba(36, 87, 136, 0.28);
+  color: #fffaf0 !important;
+  background: #163329;
+  box-shadow: 0 11px 22px rgba(24, 51, 42, 0.28);
   transform: translateY(-1px);
 }
 
 .submit-btn .el-icon {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: 0;
 }
 
 .demo-panel {
-  margin-top: 20px;
+  margin-top: 19px;
   padding: 13px 13px 12px;
-  border: 1px solid #e3ebf4;
+  border: 1px solid #e8dfd1;
   border-radius: 14px;
-  background: #f7fafd;
+  background: #f8f3ea;
 }
 
 .demo-title {
@@ -719,13 +473,13 @@ async function onRegister() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 9px;
-  color: #33475b;
+  color: #6f6252;
   font-size: 12px;
   font-weight: 600;
 }
 
 .demo-title small {
-  color: #8fa0b1;
+  color: #ad9f8d;
   font-size: 11px;
   font-weight: 400;
 }
@@ -743,9 +497,9 @@ async function onRegister() {
   gap: 2px;
   min-width: 0;
   padding: 9px 10px;
-  border: 1px solid #dce6f0;
+  border: 1px solid #e2d8c9;
   border-radius: 9px;
-  background: #ffffff;
+  background: #fffdf8;
   cursor: pointer;
   font-family: inherit;
   text-align: left;
@@ -753,14 +507,14 @@ async function onRegister() {
 }
 
 .demo-card:hover {
-  border-color: #9ebedb;
-  background: #f9fcff;
-  box-shadow: 0 5px 12px rgba(36, 87, 136, 0.08);
+  border-color: #b9ab98;
+  background: #fbf7ef;
+  box-shadow: 0 5px 12px rgba(70, 53, 32, 0.08);
   transform: translateY(-1px);
 }
 
 .demo-label {
-  color: #33475b;
+  color: #4f4437;
   font-size: 12px;
   font-weight: 600;
 }
@@ -768,147 +522,55 @@ async function onRegister() {
 .demo-user {
   max-width: 100%;
   overflow: hidden;
-  color: #60758a;
+  color: #8c7c66;
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .demo-card small {
-  color: #8fa0b1;
+  color: #b3a18a;
   font-size: 10.5px;
 }
 
 .auth-footer {
-  margin: 22px 0 0;
-  color: #8fa0b1;
-  font-size: 11px;
+  margin: 19px 0 0;
+  color: #b4a695;
+  font-size: 10.5px;
   text-align: center;
 }
 
-@media (max-width: 1000px) {
-  .portal-main {
-    grid-template-columns: 1fr;
-    gap: 30px;
-    padding: 32px 0 30px;
+@media (max-width: 760px) {
+  .login-page {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 90px 16px 28px;
+    background-position: 42% center;
+  }
+
+  .login-page::before {
+    background: linear-gradient(180deg, rgba(10, 24, 20, 0.66) 0%, rgba(10, 24, 20, 0.44) 34%, rgba(10, 24, 20, 0.3) 100%);
+  }
+
+  .site-brand {
+    top: 28px;
+    left: 22px;
+  }
+
+  .site-brand h1 {
+    font-size: 20px;
   }
 
   .login-card {
-    order: 1;
-    width: min(440px, 100%);
-    justify-self: center;
-  }
-
-  .portal-intro {
-    order: 2;
-  }
-
-  .portal-kicker,
-  .portal-intro h2,
-  .portal-desc {
-    display: none;
-  }
-
-  .notice-board {
-    max-width: none;
-    margin-top: 0;
+    padding: 26px 22px 21px;
+    border-radius: 18px;
   }
 }
 
-@media (max-width: 560px) {
-  .masthead-inner {
-    width: calc(100% - 28px);
-    min-height: 76px;
-    gap: 12px;
-  }
-
-  .masthead-crest {
-    width: 40px;
-    height: 40px;
-    font-size: 18px;
-  }
-
-  .masthead-title h1 {
-    font-size: 17px;
-    letter-spacing: 1.3px;
-  }
-
-  .masthead-title p {
-    font-size: 9.5px;
-    letter-spacing: 1.8px;
-  }
-
-  .meta-date,
-  .meta-divider {
-    display: none;
-  }
-
-  .masthead-meta {
-    gap: 8px;
-    font-size: 10.5px;
-  }
-
-  .auth-label {
-    gap: 4px;
-    padding: 4px 8px;
-    font-size: 10.5px;
-  }
-
-  .portal-main {
-    width: calc(100% - 28px);
-    padding: 24px 0 26px;
-  }
-
-  .login-card {
-    padding: 26px 22px 20px;
-    border-radius: 14px;
-  }
-
-  .auth-heading h2 {
-    font-size: 24px;
-  }
-
+@media (max-width: 390px) {
   .field-row {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-
-  .demo-grid {
-    gap: 6px;
-  }
-
-  .demo-card {
-    padding: 8px;
-  }
-
-  .notice-board {
-    padding: 18px 16px 5px;
-  }
-
-  .notice-list li {
-    gap: 8px;
-    align-items: start;
-  }
-
-  .notice-tag {
-    margin-top: 2px;
-    font-size: 10px;
-  }
-
-  .notice-title {
-    font-size: 12.5px;
-  }
-
-  .notice-list time {
-    margin-top: 2px;
-    font-size: 11px;
-  }
-
-  .portal-footer {
-    flex-direction: column;
-    gap: 3px;
-    width: calc(100% - 28px);
-    padding: 13px 0 18px;
   }
 }
 
