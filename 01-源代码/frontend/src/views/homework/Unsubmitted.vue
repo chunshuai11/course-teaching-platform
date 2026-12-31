@@ -36,7 +36,7 @@ import BackButton from '../../components/BackButton.vue'
 const route = useRoute()
 const data = ref({})
 
-const CHIP_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4', '#FF9800', '#5C7CFA']
+const CHIP_COLORS = ['#2f6f5e', '#b47b3e', '#c06448', '#4a7495', '#806393', '#4f847c', '#b48a42', '#7a8f88']
 
 function chipColor(name) {
   const s = name || ''
@@ -55,7 +55,7 @@ onMounted(async () => {
   margin: 16px 16px 0;
   padding: 22px 28px;
   border-radius: 10px;
-  background: linear-gradient(100deg, #3b7fe0 0%, #4a9eff 55%, #36cfc9 100%);
+  background: linear-gradient(115deg, #173e33 0%, #265747 58%, #3d6d5b 100%);
   color: #fff;
   display: flex;
   align-items: center;

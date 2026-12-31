@@ -75,7 +75,7 @@ async function load() {
   }
 }
 
-const AVATAR_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4', '#FF9800', '#5C7CFA']
+const AVATAR_COLORS = ['#2f6f5e', '#b47b3e', '#c06448', '#4a7495', '#806393', '#4f847c', '#b48a42', '#7a8f88']
 
 function firstChar(name) {
   return (name || '?').trim().slice(0, 1)

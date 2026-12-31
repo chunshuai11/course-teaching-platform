@@ -226,7 +226,7 @@ onMounted(async () => {
   margin: 16px 16px 0;
   padding: 22px 28px;
   border-radius: 10px;
-  background: linear-gradient(100deg, #3b7fe0 0%, #4a9eff 55%, #36cfc9 100%);
+  background: linear-gradient(115deg, #173e33 0%, #265747 58%, #3d6d5b 100%);
   color: #fff;
   display: flex;
   align-items: center;

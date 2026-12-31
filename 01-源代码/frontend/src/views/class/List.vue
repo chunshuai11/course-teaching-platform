@@ -66,7 +66,7 @@ for (let i = 0; i < 5; i++) {
   gradeOptions.push(`${nowYear - i}级`)
 }
 
-const CARD_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#9C27B0', '#00BCD4']
+const CARD_COLORS = ['#2f6f5e', '#4a7495', '#b47b3e', '#b85f4e', '#806393', '#4f847c']
 
 function cardColor(name) {
   const s = name || ''
