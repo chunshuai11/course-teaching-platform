@@ -93,6 +93,11 @@ public class CourseService {
             }
             qw.in(Course::getId, courseIds);
             courses = courseMapper.selectList(qw);
+        } else if ("TEACHER".equals(holder.role)) {
+            // 教师只读自己授课的课程
+            qw.eq(Course::getTeacherId, holder.id);
+            qw.orderByDesc(Course::getCreatedAt);
+            courses = courseMapper.selectList(qw);
         } else {
             qw.orderByDesc(Course::getCreatedAt);
             courses = courseMapper.selectList(qw);
@@ -114,7 +119,18 @@ public class CourseService {
     }
 
     public List<Map<String, Object>> simpleList() {
-        List<Course> courses = courseMapper.selectList(new LambdaQueryWrapper<Course>().orderByAsc(Course::getId));
+        LambdaQueryWrapper<Course> qw = new LambdaQueryWrapper<>();
+        LoginUserHolder holder = new LoginUserHolder();
+        if ("STUDENT".equals(holder.role)) {
+            List<Long> myCourseIds = courseIdsOfStudent(holder.id);
+            if (myCourseIds.isEmpty()) {
+                return new ArrayList<>();
+            }
+            qw.in(Course::getId, myCourseIds);
+        } else if ("TEACHER".equals(holder.role)) {
+            qw.eq(Course::getTeacherId, holder.id);
+        }
+        List<Course> courses = courseMapper.selectList(qw.orderByAsc(Course::getId));
         return courses.stream().map(this::toMap).collect(Collectors.toList());
     }
 
@@ -123,6 +139,7 @@ public class CourseService {
         if (c == null) {
             throw new BusinessException(404, "课程不存在");
         }
+        requireReadAccess(c);
         Map<String, Object> res = toMap(c);
         User teacher = c.getTeacherId() == null ? null : userMapper.selectById(c.getTeacherId());
         res.put("teacherName", teacher == null ? "" : teacher.getRealName());
@@ -293,6 +310,13 @@ public class CourseService {
                 .stream().map(CourseClass::getCourseId).distinct().collect(Collectors.toList());
     }
 
+    /** 教师授课的课程 id */
+    public List<Long> courseIdsOfTeacher(Long teacherId) {
+        return courseMapper.selectList(new LambdaQueryWrapper<Course>()
+                        .eq(Course::getTeacherId, teacherId))
+                .stream().map(Course::getId).collect(Collectors.toList());
+    }
+
     /** 学生是否选修该课程(在其班级关联中) */
     public boolean studentInCourse(Long studentId, Long courseId) {
         List<Long> myClassIds = classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
@@ -319,6 +343,35 @@ public class CourseService {
         if (c.getTeacherId() == null || !c.getTeacherId().equals(holder.id)) {
             throw new BusinessException(403, "只有本课程的授课教师可以管理该课程");
         }
+    }
+
+    /** 读取课程及其教学资源的范围：管理员全部；教师本人授课；学生所在班级关联 */
+    public void requireReadAccess(Long courseId) {
+        Course c = courseMapper.selectById(courseId);
+        if (c == null) {
+            throw new BusinessException(404, "课程不存在");
+        }
+        requireReadAccess(c);
+    }
+
+    private void requireReadAccess(Course c) {
+        LoginUserHolder holder = new LoginUserHolder();
+        if ("ADMIN".equals(holder.role)) {
+            return;
+        }
+        if ("TEACHER".equals(holder.role)) {
+            if (c.getTeacherId() == null || !c.getTeacherId().equals(holder.id)) {
+                throw new BusinessException(403, "只能查看本人授课的课程");
+            }
+            return;
+        }
+        if ("STUDENT".equals(holder.role)) {
+            if (!studentInCourse(holder.id, c.getId())) {
+                throw new BusinessException(403, "只能查看本人所在班级关联的课程");
+            }
+            return;
+        }
+        throw new BusinessException(403, "无权查看该课程");
     }
 
     private Map<Long, User> userServiceMap(List<Long> ids) {

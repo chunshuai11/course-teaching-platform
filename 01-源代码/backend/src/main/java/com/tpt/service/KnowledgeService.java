@@ -44,6 +44,7 @@ public class KnowledgeService {
     // ---------------- 章节 ----------------
 
     public List<Map<String, Object>> chapterList(Long courseId, String keyword) {
+        courseService.requireReadAccess(courseId);
         LambdaQueryWrapper<KnowledgeChapter> qw = new LambdaQueryWrapper<>();
         qw.eq(KnowledgeChapter::getCourseId, courseId);
         if (StringUtils.isNotBlank(keyword)) {
@@ -110,6 +111,7 @@ public class KnowledgeService {
     // ---------------- 知识点 ----------------
 
     public List<Map<String, Object>> pointList(Long courseId, Long chapterId, String keyword) {
+        courseService.requireReadAccess(courseId);
         LambdaQueryWrapper<KnowledgePoint> qw = new LambdaQueryWrapper<>();
         qw.eq(KnowledgePoint::getCourseId, courseId);
         if (chapterId != null) {
@@ -176,6 +178,7 @@ public class KnowledgeService {
 
     /** 图谱数据: 章节->知识点 树 + 知识点关联统计 */
     public Map<String, Object> graph(Long courseId) {
+        courseService.requireReadAccess(courseId);
         List<KnowledgeChapter> chapters = chapterMapper.selectList(new LambdaQueryWrapper<KnowledgeChapter>()
                 .eq(KnowledgeChapter::getCourseId, courseId)
                 .orderByAsc(KnowledgeChapter::getSortNo));
@@ -253,6 +256,7 @@ public class KnowledgeService {
         if (p == null) {
             throw new BusinessException(404, "知识点不存在");
         }
+        courseService.requireReadAccess(p.getCourseId());
         List<PointLink> links = pointLinkMapper.selectList(new LambdaQueryWrapper<PointLink>()
                 .eq(PointLink::getKpId, kpId));
         List<Map<String, Object>> questions = new ArrayList<>();

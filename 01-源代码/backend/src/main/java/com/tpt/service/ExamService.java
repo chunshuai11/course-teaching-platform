@@ -117,6 +117,16 @@ public class ExamService {
             return res;
         } else {
             LambdaQueryWrapper<Exam> qw = new LambdaQueryWrapper<>();
+            if ("TEACHER".equals(li.role)) {
+                List<Long> myCourseIds = courseService.courseIdsOfTeacher(li.id);
+                if (myCourseIds.isEmpty()) {
+                    Map<String, Object> empty = new HashMap<>();
+                    empty.put("total", 0L);
+                    empty.put("list", new ArrayList<>());
+                    return empty;
+                }
+                qw.in(Exam::getCourseId, myCourseIds);
+            }
             if (courseId != null) {
                 qw.eq(Exam::getCourseId, courseId);
             }

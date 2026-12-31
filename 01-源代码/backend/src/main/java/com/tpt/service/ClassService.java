@@ -2,6 +2,7 @@ package com.tpt.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.tpt.common.BusinessException;
+import com.tpt.common.LoginUser;
 import com.tpt.common.UserContext;
 import com.tpt.entity.Clazz;
 import com.tpt.entity.ClassStudent;
@@ -54,6 +55,10 @@ public class ClassService {
     public List<Map<String, Object>> groupedList() {
         List<Clazz> list = clazzMapper.selectList(new LambdaQueryWrapper<Clazz>()
                 .orderByDesc(Clazz::getGrade).orderByAsc(Clazz::getName));
+        List<Long> scope = visibleClassIds();
+        if (scope != null) {
+            list = list.stream().filter(c -> scope.contains(c.getId())).collect(Collectors.toList());
+        }
         Map<Long, User> teachers = userMap(list.stream().map(Clazz::getHeadTeacherId)
                 .filter(java.util.Objects::nonNull).collect(Collectors.toList()));
         Map<String, List<Map<String, Object>>> groups = new LinkedHashMap<>();
@@ -75,6 +80,10 @@ public class ClassService {
     /** 班级下拉列表 */
     public List<Map<String, Object>> simpleList() {
         List<Clazz> list = clazzMapper.selectList(new LambdaQueryWrapper<Clazz>().orderByAsc(Clazz::getName));
+        List<Long> scope = visibleClassIds();
+        if (scope != null) {
+            list = list.stream().filter(c -> scope.contains(c.getId())).collect(Collectors.toList());
+        }
         return list.stream().map(c -> {
             Map<String, Object> m = new HashMap<>();
             m.put("id", c.getId());
@@ -91,6 +100,7 @@ public class ClassService {
         if (c == null) {
             throw new BusinessException(404, "班级不存在");
         }
+        requireReadAccess(id);
         Map<String, Object> res = toMap(c, userMap(c.getHeadTeacherId() == null
                 ? new ArrayList<>() : java.util.Collections.singletonList(c.getHeadTeacherId())));
         // 学生名单
@@ -144,6 +154,31 @@ public class ClassService {
         if (c.getHeadTeacherId() == null || !c.getHeadTeacherId().equals(lu.getId())) {
             throw new BusinessException(403, "只有本班班主任可以管理该班级");
         }
+    }
+
+    /** 读取班级范围：管理员全部；教师为担任班主任的班级 + 本人授课课程关联的班级；学生为本人班级 */
+    public void requireReadAccess(Long classId) {
+        Clazz c = clazzMapper.selectById(classId);
+        if (c == null) {
+            throw new BusinessException(404, "班级不存在");
+        }
+        LoginUser lu = UserContext.get();
+        if ("ADMIN".equals(lu.getRole())) {
+            return;
+        }
+        if ("TEACHER".equals(lu.getRole())) {
+            if (!classIdsOfTeacher(lu.getId()).contains(classId)) {
+                throw new BusinessException(403, "无权查看该班级");
+            }
+            return;
+        }
+        if ("STUDENT".equals(lu.getRole())) {
+            if (!classIdsOfStudent(lu.getId()).contains(classId)) {
+                throw new BusinessException(403, "你不是该班级成员，无法查看");
+            }
+            return;
+        }
+        throw new BusinessException(403, "无权查看该班级");
     }
 
     /** 批量导入学生：本班班主任或该班所属课程的授课教师都可以操作 */
@@ -324,6 +359,40 @@ public class ClassService {
         return classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
                         .eq(ClassStudent::getStudentId, studentId))
                 .stream().map(ClassStudent::getClassId).collect(Collectors.toList());
+    }
+
+    /** 教师可查看的班级：本人担任班主任的班级，以及本人授课课程关联的班级 */
+    public List<Long> classIdsOfTeacher(Long teacherId) {
+        List<Long> ids = clazzMapper.selectList(new LambdaQueryWrapper<Clazz>()
+                        .eq(Clazz::getHeadTeacherId, teacherId))
+                .stream().map(Clazz::getId).collect(Collectors.toList());
+        List<Long> courseIds = courseMapper.selectList(new LambdaQueryWrapper<Course>()
+                        .eq(Course::getTeacherId, teacherId))
+                .stream().map(Course::getId).collect(Collectors.toList());
+        if (!courseIds.isEmpty()) {
+            for (CourseClass cc : courseClassMapper.selectList(new LambdaQueryWrapper<CourseClass>()
+                    .in(CourseClass::getCourseId, courseIds))) {
+                if (!ids.contains(cc.getClassId())) {
+                    ids.add(cc.getClassId());
+                }
+            }
+        }
+        return ids;
+    }
+
+    /** 当前登录用户的班级可见范围；null 表示管理员可看全部 */
+    private List<Long> visibleClassIds() {
+        LoginUser lu = UserContext.get();
+        if ("ADMIN".equals(lu.getRole())) {
+            return null;
+        }
+        if ("TEACHER".equals(lu.getRole())) {
+            return classIdsOfTeacher(lu.getId());
+        }
+        if ("STUDENT".equals(lu.getRole())) {
+            return classIdsOfStudent(lu.getId());
+        }
+        return new ArrayList<>();
     }
 
     /** 我的班级列表(学生)：班级基础资料 */

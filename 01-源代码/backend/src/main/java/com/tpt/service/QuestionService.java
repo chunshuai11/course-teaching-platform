@@ -39,6 +39,7 @@ public class QuestionService {
     // ---------------- 题型 ----------------
 
     public List<Map<String, Object>> typeList(Long courseId) {
+        courseService.requireOwner(courseId);
         List<QuestionType> types = questionTypeMapper.selectList(new LambdaQueryWrapper<QuestionType>()
                 .eq(QuestionType::getCourseId, courseId).orderByAsc(QuestionType::getId));
         List<Map<String, Object>> res = new ArrayList<>();
@@ -101,6 +102,7 @@ public class QuestionService {
 
     public Map<String, Object> questionPage(Long courseId, Long typeId, String keyword, Integer difficulty,
                                             long page, long size) {
+        courseService.requireOwner(courseId);
         LambdaQueryWrapper<Question> qw = new LambdaQueryWrapper<>();
         qw.eq(Question::getCourseId, courseId);
         if (typeId != null) {
@@ -137,6 +139,7 @@ public class QuestionService {
         if (q == null) {
             throw new BusinessException(404, "题目不存在");
         }
+        courseService.requireOwner(q.getCourseId());
         Map<String, Object> m = toMap(q);
         m.put("typeName", questionTypeMapper.selectById(q.getTypeId()).getName());
         m.put("kpIds", kpIds(id));

@@ -74,7 +74,7 @@ public class UserController {
     }
 
     /** 教师下拉列表(教师/管理员可用) */
-    @RequireRole
+    @RequireRole({"TEACHER", "ADMIN"})
     @GetMapping("/teachers")
     public Result<?> teachers() {
         return Result.ok(userService.teacherList());

@@ -111,8 +111,8 @@ public class StatsService {
         Map<String, Object> res = new HashMap<>();
         res.put("courseCount", courseMapper.selectCount(new LambdaQueryWrapper<Course>()
                 .eq(Course::getTeacherId, teacherId)));
-        res.put("classCount", clazzMapper.selectCount(new LambdaQueryWrapper<com.tpt.entity.Clazz>()
-                .eq(com.tpt.entity.Clazz::getHeadTeacherId, teacherId)));
+        List<Long> myClassIds = classService.classIdsOfTeacher(teacherId);
+        res.put("classCount", myClassIds.size());
         List<Long> myCourseIds = courseMapper.selectList(new LambdaQueryWrapper<Course>()
                         .eq(Course::getTeacherId, teacherId))
                 .stream().map(Course::getId).collect(Collectors.toList());
@@ -131,7 +131,13 @@ public class StatsService {
         res.put("homeworkCount", homeworkCount);
         res.put("examCount", examCount);
         res.put("experimentCount", experimentCount);
-        res.put("studentCount", classStudentMapper.selectCount(null));
+        long studentCount = 0;
+        if (!myClassIds.isEmpty()) {
+            studentCount = classStudentMapper.selectList(new LambdaQueryWrapper<ClassStudent>()
+                            .in(ClassStudent::getClassId, myClassIds))
+                    .stream().map(ClassStudent::getStudentId).distinct().count();
+        }
+        res.put("studentCount", studentCount);
         // 待批改
         long pendingHomework = 0;
         if (!myCourseIds.isEmpty()) {
@@ -159,21 +165,21 @@ public class StatsService {
         res.put("pendingExamCount", pendingExam);
         // 最近作业
         List<Map<String, Object>> recentHomework = new ArrayList<>();
-        LambdaQueryWrapper<Homework> hwQw = new LambdaQueryWrapper<>();
         if (!myCourseIds.isEmpty()) {
+            LambdaQueryWrapper<Homework> hwQw = new LambdaQueryWrapper<>();
             hwQw.in(Homework::getCourseId, myCourseIds);
-        }
-        hwQw.orderByDesc(Homework::getCreatedAt).last("LIMIT 5");
-        for (Homework h : homeworkMapper.selectList(hwQw)) {
-            Map<String, Object> m = new HashMap<>();
-            m.put("id", h.getId());
-            m.put("title", h.getTitle());
-            m.put("deadline", h.getDeadline());
-            m.put("submittedCount", homeworkSubmissionMapper.selectCount(new LambdaQueryWrapper<HomeworkSubmission>()
-                    .eq(HomeworkSubmission::getHomeworkId, h.getId())));
-            m.put("totalCount", classStudentMapper.selectCount(new LambdaQueryWrapper<ClassStudent>()
-                    .eq(ClassStudent::getClassId, h.getClassId())));
-            recentHomework.add(m);
+            hwQw.orderByDesc(Homework::getCreatedAt).last("LIMIT 5");
+            for (Homework h : homeworkMapper.selectList(hwQw)) {
+                Map<String, Object> m = new HashMap<>();
+                m.put("id", h.getId());
+                m.put("title", h.getTitle());
+                m.put("deadline", h.getDeadline());
+                m.put("submittedCount", homeworkSubmissionMapper.selectCount(new LambdaQueryWrapper<HomeworkSubmission>()
+                        .eq(HomeworkSubmission::getHomeworkId, h.getId())));
+                m.put("totalCount", classStudentMapper.selectCount(new LambdaQueryWrapper<ClassStudent>()
+                        .eq(ClassStudent::getClassId, h.getClassId())));
+                recentHomework.add(m);
+            }
         }
         res.put("recentHomework", recentHomework);
         // 我的课程列表

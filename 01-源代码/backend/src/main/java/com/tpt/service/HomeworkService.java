@@ -82,6 +82,15 @@ public class HomeworkService {
                 return empty;
             }
             qw.in(Homework::getClassId, myClassIds);
+        } else if ("TEACHER".equals(li.role)) {
+            List<Long> myCourseIds = courseService.courseIdsOfTeacher(li.id);
+            if (myCourseIds.isEmpty()) {
+                Map<String, Object> empty = new HashMap<>();
+                empty.put("total", 0L);
+                empty.put("list", new ArrayList<>());
+                return empty;
+            }
+            qw.in(Homework::getCourseId, myCourseIds);
         }
         LocalDateTime now = LocalDateTime.now();
         if (StringUtils.isNotBlank(status)) {
@@ -116,6 +125,9 @@ public class HomeworkService {
         if ("STUDENT".equals(li.role)
                 && !classService.classIdsOfStudent(li.id).contains(h.getClassId())) {
             throw new BusinessException(403, "你不是该作业所在班级的学生");
+        }
+        if ("TEACHER".equals(li.role)) {
+            courseService.requireOwner(h.getCourseId());
         }
         Map<String, Object> res = new HashMap<>();
         res.put("id", h.getId());

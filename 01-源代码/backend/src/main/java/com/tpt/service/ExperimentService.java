@@ -63,6 +63,15 @@ public class ExperimentService {
                 return empty;
             }
             qw.in(Experiment::getCourseId, myCourseIds);
+        } else if ("TEACHER".equals(UserContext.get().getRole())) {
+            List<Long> myCourseIds = courseService.courseIdsOfTeacher(UserContext.userId());
+            if (myCourseIds.isEmpty()) {
+                Map<String, Object> empty = new HashMap<>();
+                empty.put("total", 0L);
+                empty.put("list", new ArrayList<>());
+                return empty;
+            }
+            qw.in(Experiment::getCourseId, myCourseIds);
         }
         qw.orderByDesc(Experiment::getCreatedAt);
         Page<Experiment> p = experimentMapper.selectPage(new Page<>(page, size), qw);
@@ -112,6 +121,9 @@ public class ExperimentService {
         if ("STUDENT".equals(UserContext.get().getRole())
                 && !courseService.courseIdsOfStudent(UserContext.userId()).contains(e.getCourseId())) {
             throw new BusinessException(403, "你未参加该课程的实验");
+        }
+        if ("TEACHER".equals(UserContext.get().getRole())) {
+            courseService.requireOwner(e.getCourseId());
         }
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("id", e.getId());
@@ -244,6 +256,12 @@ public class ExperimentService {
         if ("STUDENT".equals(UserContext.get().getRole())
                 && !courseService.courseIdsOfStudent(UserContext.userId()).contains(e.getCourseId())) {
             throw new BusinessException(403, "你未参加该课程的实验");
+        }
+        if ("TEACHER".equals(UserContext.get().getRole())) {
+            courseService.requireOwner(e.getCourseId());
+        }
+        if (saveSubmission && !"STUDENT".equals(UserContext.get().getRole())) {
+            throw new BusinessException(403, "只有学生可以保存实验提交");
         }
         if (StringUtils.isBlank(code)) {
             throw new BusinessException(400, "代码不能为空");
